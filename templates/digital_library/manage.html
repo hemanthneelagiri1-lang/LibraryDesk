@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Digital Library{% endblock %}
+{% block page_title %}Upload &amp; Manage Digital PDF Resources{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-title">
+    <h1>Digital Library Management</h1>
+    <span class="page-header-subtitle">Upload and organize approved PDF study resources in protected institutional storage</span>
+  </div>
+  <a href="{{ url_for('digital_library.index') }}" class="btn btn-secondary">Preview Student View</a>
+</div>
+
+<div class="card" style="padding: 1.5rem; margin-bottom: 1.5rem;">
+  <h2 style="font-size: 1.1rem; margin-bottom: 1rem;">Upload New PDF Resource</h2>
+  <form action="{{ url_for('digital_library.upload') }}" method="POST" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid-3">
+      <div class="form-group">
+        <label class="form-label" for="title">Resource Title <span class="required">*</span></label>
+        <input type="text" id="title" name="title" class="form-control" placeholder="e.g. Data Structures Lecture Notes" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="subject">Subject <span class="required">*</span></label>
+        <input type="text" id="subject" name="subject" class="form-control" placeholder="e.g. Algorithms & Complexity" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="department">Department <span class="required">*</span></label>
+        <select id="department" name="department" class="form-select" required>
+          {% for dept in departments %}
+          <option value="{{ dept }}">{{ dept }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="category">Category <span class="required">*</span></label>
+        <select id="category" name="category" class="form-select" required>
+          {% for cat in categories %}
+          <option value="{{ cat }}">{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="semester">Semester (Optional)</label>
+        <select id="semester" name="semester" class="form-select">
+          <option value="">All / General</option>
+          {% for sem in semesters %}
+          <option value="{{ sem }}">{{ sem }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="pdf_file">PDF File (max 15 MB) <span class="required">*</span></label>
+        <input type="file" id="pdf_file" name="pdf_file" class="form-control" accept=".pdf,application/pdf" required>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="description">Description</label>
+      <textarea id="description" name="description" class="form-control" rows="2" placeholder="Brief summary of syllabus topics covered..."></textarea>
+    </div>
+    <button type="submit" class="btn btn-primary">Upload Approved PDF</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">All Uploaded PDF Resources ({{ total }})</span>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    {% if resources %}
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Title &amp; Subject</th>
+            <th>Dept / Sem</th>
+            <th>Category</th>
+            <th>File Size</th>
+            <th>Status</th>
+            <th style="text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for res in resources %}
+          <tr>
+            <td><strong>{{ res.title }}</strong><br><small style="color: var(--looop-muted);">{{ res.subject }} &bull; {{ res.original_filename }}</small></td>
+            <td><span class="badge badge-primary">{{ res.department }}</span> {{ res.semester or '' }}</td>
+            <td>{{ res.category }}</td>
+            <td>{{ res.file_size_label }}</td>
+            <td>
+              {% if res.is_active %}
+              <span class="badge badge-success">Active</span>
+              {% else %}
+              <span class="badge badge-secondary">Inactive</span>
+              {% endif %}
+            </td>
+            <td style="text-align: right;">
+              <div style="display: inline-flex; gap: 0.4rem;">
+                <a href="{{ url_for('digital_library.view_pdf', resource_id=res.id) }}" target="_blank" class="btn btn-sm btn-outline-primary">View</a>
+                <form action="{{ url_for('digital_library.toggle', resource_id=res.id) }}" method="POST" style="margin: 0;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm {{ 'btn-dark' if res.is_active else 'btn-primary' }}">
+                    {{ 'Deactivate' if res.is_active else 'Activate' }}
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include 'components/pagination.html' %}
+    {% else %}
+    <div class="empty-state">
+      <p class="empty-state-title">No PDFs Uploaded Yet</p>
+      <p class="empty-state-desc">Use the upload form above to add approved PDF materials.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Activity Logs{% endblock %}
+{% block page_title %}Immutable Administrative Activity Logs{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-title">
+    <h1>Admin &amp; Staff Activity Logs</h1>
+    <span class="page-header-subtitle">Read-only security audit trail of circulation, catalogue, student, QR, digital library &amp; configuration actions</span>
+  </div>
+</div>
+
+<form method="GET" action="{{ url_for('activity_logs.index') }}" class="filter-bar">
+  <div class="filter-input-wrapper">
+    <input type="text" name="search" class="form-control" value="{{ search }}" placeholder="Search summary, actor, or action...">
+  </div>
+  <div style="min-width: 150px;">
+    <select name="action" class="form-select">
+      <option value="">All Actions</option>
+      {% for act in actions %}
+      <option value="{{ act }}" {{ 'selected' if action == act else '' }}>{{ act }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div style="min-width: 130px;">
+    <select name="actor" class="form-select">
+      <option value="">All Actors</option>
+      {% for ac in actors %}
+      <option value="{{ ac }}" {{ 'selected' if actor == ac else '' }}>{{ ac }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <input type="date" name="start_date" class="form-control" value="{{ start_date }}" style="width: 150px;">
+  <input type="date" name="end_date" class="form-control" value="{{ end_date }}" style="width: 150px;">
+  <button type="submit" class="btn btn-dark btn-sm">Filter</button>
+  {% if search or action or actor or start_date or end_date %}
+  <a href="{{ url_for('activity_logs.index') }}" class="btn btn-secondary btn-sm">Reset</a>
+  {% endif %}
+</form>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Audit Trail ({{ total }} entries)</span>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    {% if logs %}
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Timestamp</th>
+            <th>Actor</th>
+            <th>Action</th>
+            <th>Target</th>
+            <th>Summary</th>
+            <th>IP</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in logs %}
+          <tr>
+            <td><small>{{ log.created_at | format_date('%d %b %Y %H:%M:%S') }}</small></td>
+            <td><strong>{{ log.actor_username }}</strong><br><small style="color: var(--looop-muted);">{{ log.actor_role }}</small></td>
+            <td><span class="badge badge-primary">{{ log.action }}</span></td>
+            <td><small>{% if log.target_type %}{{ log.target_type }} #{{ log.target_id or '' }}{% else %}—{% endif %}</small></td>
+            <td>{{ log.summary }}</td>
+            <td><code style="font-size: 0.75rem;">{{ log.ip_address or '—' }}</code></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include 'components/pagination.html' %}
+    {% else %}
+    <div class="empty-state">
+      <p class="empty-state-title">No Activity Logs Recorded</p>
+      <p class="empty-state-desc">Administrative actions will appear here automatically.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

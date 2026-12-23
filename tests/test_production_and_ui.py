@@ -79,3 +79,51 @@ def test_dashboard_charts_and_role_aware_topbar(monkeypatch, prod_test_app):
     assert sdash.status_code == 200
     assert b"Browse Catalogue" in sdash.data
     assert b"Quick Issue" not in sdash.data
+    assert b"animations.css" in sdash.data
+    assert b"ui.js" in sdash.data
+
+
+def test_all_new_feature_pages_render_200_for_authorized_roles(monkeypatch, prod_test_app):
+    monkeypatch.setattr(Config, "DB_NAME", TestConfig.DB_NAME)
+    uid = uuid.uuid4().hex[:6].lower()
+    uname = f"fulladm_{uid}"
+    AuthService.create_user("Full Admin", uname, "AdminPass123", role="administrator")
+
+    client = prod_test_app.test_client()
+    client.post("/login", data={"login_type": "staff", "username": uname, "password": "AdminPass123"})
+    for staff_url in [
+        "/",
+        "/dashboard",
+        "/analytics",
+        "/qr/manage",
+        "/books/qr-labels",
+        "/qr/scan",
+        "/digital-library",
+        "/digital-library/manage",
+        "/admin/notifications",
+        "/admin/activity-logs",
+        "/loans/reservations",
+        "/reports",
+    ]:
+        r = client.get(staff_url)
+        assert r.status_code == 200, f"Staff route {staff_url} returned {r.status_code}"
+
+    client.get("/logout")
+    code = f"ALLSTU{uid.upper()}"
+    AuthService.register_student_account(
+        code, "All Stu", f"allstu_{uid}@college.edu", "9876543210", "CSE", 2, "Pass1234"
+    )
+    client.post("/student/login", data={"identifier": code, "password": "Pass1234"})
+    for stu_url in [
+        "/student/dashboard",
+        "/student/profile",
+        "/student/catalogue",
+        "/student/reservations",
+        "/student/recommendations",
+        "/student/notifications",
+        "/digital-library",
+        "/qr/scan",
+    ]:
+        r = client.get(stu_url)
+        assert r.status_code == 200, f"Student route {stu_url} returned {r.status_code}"
+

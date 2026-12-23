@@ -164,6 +164,20 @@ class FineService:
             payment_id = cursor.lastrowid
             conn.commit()
 
+            try:
+                from services.email_service import EmailService
+                EmailService.notify_student_event(
+                    student_id=loan["student_id"],
+                    category="FINE",
+                    title="Fine Payment Recorded",
+                    message=f"Payment of ₹{amt:.2f} received ({payment_method}). Receipt #{receipt_number}. Remaining balance: ₹{(outstanding - amt):.2f}.",
+                    link_url="/student/dashboard",
+                    dedup_key=f"fine_pay_{payment_id}",
+                    config_class=config_class,
+                )
+            except Exception:
+                pass
+
             return True, {
                 "payment_id": payment_id,
                 "receipt_number": receipt_number,

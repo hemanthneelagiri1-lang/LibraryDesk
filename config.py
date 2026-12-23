@@ -28,8 +28,19 @@ class Config:
     RESERVATION_EXPIRY_HOURS = int(os.getenv("RESERVATION_EXPIRY_HOURS", 48))
 
     # Upload & Request Limits
-    MAX_CONTENT_LENGTH = int(os.getenv("MAX_CONTENT_LENGTH", 4 * 1024 * 1024))  # 4 MB
+    MAX_CONTENT_LENGTH = int(os.getenv("MAX_CONTENT_LENGTH", 20 * 1024 * 1024))  # 20 MB (supports PDF resources)
     UPLOAD_ROOT = os.getenv("UPLOAD_ROOT", "")
+    DIGITAL_UPLOAD_ROOT = os.getenv("DIGITAL_UPLOAD_ROOT", "")
+
+    # Email / SMTP Notification Settings
+    MAIL_ENABLED = os.getenv("MAIL_ENABLED", "0") == "1"
+    SMTP_HOST = os.getenv("SMTP_HOST", "")
+    SMTP_PORT = int(os.getenv("SMTP_PORT", 587))
+    SMTP_USERNAME = os.getenv("SMTP_USERNAME", "")
+    SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
+    SMTP_USE_TLS = os.getenv("SMTP_USE_TLS", "1") == "1"
+    MAIL_FROM_EMAIL = os.getenv("MAIL_FROM_EMAIL", "noreply@librarydesk.local")
+    MAIL_FROM_NAME = os.getenv("MAIL_FROM_NAME", "LibraryDesk College Library")
 
     # Session Security
     SESSION_COOKIE_HTTPONLY = True

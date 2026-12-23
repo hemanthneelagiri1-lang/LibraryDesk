@@ -6,6 +6,7 @@ from services.fine_service import FineService
 from services.student_service import StudentService
 from services.book_service import BookService
 from services.reservation_service import ReservationService
+from services.activity_log_service import ActivityLogService
 from utils.security import staff_required
 
 loan_bp = Blueprint("loans", __name__)
@@ -16,6 +17,7 @@ def issue_book():
     if request.method == "POST":
         student_id = request.form.get("student_id", type=int)
         book_id = request.form.get("book_id", type=int)
+        copy_id = request.form.get("copy_id", type=int)
         issued_by_id = session.get("user_id")
 
         if not student_id or not book_id:
@@ -25,10 +27,18 @@ def issue_book():
         success, result = LoanService.issue_book(
             student_id=student_id,
             book_id=book_id,
-            issued_by_id=issued_by_id
+            issued_by_id=issued_by_id,
+            copy_id=copy_id,
         )
 
         if success:
+            ActivityLogService.log_action(
+                "BOOK_ISSUE",
+                f"Issued '{result['book_title']}' to {result['student_name']}",
+                "loan",
+                result["loan_id"],
+                {"student_id": student_id, "book_id": book_id, "copy_code": result.get("copy_code")},
+            )
             due_fmt = result["due_date"].strftime("%d %b %Y")
             flash(
                 f"Successfully issued '{result['book_title']}' to {result['student_name']}. Due date: {due_fmt}. Remaining capacity: {result['remaining_capacity']} book(s).",
@@ -76,6 +86,13 @@ def return_workflow():
         )
 
         if success:
+            ActivityLogService.log_action(
+                "BOOK_RETURN",
+                f"Processed return of '{result['book_title']}' from {result['student_name']}",
+                "loan",
+                result["loan_id"],
+                {"fine_amount": str(result["fine_amount"])},
+            )
             fine_msg = f"Final assessed fine: ₹{result['fine_amount']}" if result['fine_amount'] > Decimal("0.00") else "No fine assessed (returned on time)."
             flash(
                 f"Successfully processed return of '{result['book_title']}' from {result['student_name']}. {fine_msg}",
@@ -180,6 +197,13 @@ def pay_fine(loan_id):
         )
 
         if success:
+            ActivityLogService.log_action(
+                "FINE_PAYMENT",
+                f"Recorded fine payment ₹{result['amount']} ({result['receipt_number']})",
+                "fine_payment",
+                result["payment_id"],
+                {"loan_id": loan_id, "method": payment_method},
+            )
             flash(f"Payment of ₹{result['amount']} recorded successfully! Receipt: {result['receipt_number']}", "success")
             return redirect(url_for("loans.receipt", receipt_number=result["receipt_number"]))
         else:
@@ -230,6 +254,7 @@ def reservations():
 @staff_required
 def sweep_expired_reservations():
     count = ReservationService.expire_overdue_reservations()
+    ActivityLogService.log_action("RESERVATION_EXPIRE", f"Swept {count} expired reservation(s)", "reservation")
     flash(f"Expiry sweep completed. {count} overdue reservation(s) expired and reallocated.", "info")
     return redirect(url_for("loans.reservations"))
 
@@ -238,6 +263,8 @@ def sweep_expired_reservations():
 @staff_required
 def cancel_reservation_staff(reservation_id):
     ok, msg = ReservationService.cancel_reservation(reservation_id=reservation_id, is_staff=True)
+    if ok:
+        ActivityLogService.log_action("RESERVATION_CANCEL", f"Staff cancelled reservation #{reservation_id}", "reservation", reservation_id)
     flash(msg, "success" if ok else "danger")
     return redirect(url_for("loans.reservations"))
 

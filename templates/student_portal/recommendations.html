@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+
+{% block title %}Book Recommendations{% endblock %}
+{% block page_title %}Recommended Books for You{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-title">
+    <h1>Discover Recommended Books</h1>
+    <span class="page-header-subtitle">
+      {% if recs.has_history %}
+      Curated from your borrowing history, department subjects, popular campus reads &amp; newly added titles
+      {% else %}
+      Curated from your department, popular campus reads &amp; newly added titles
+      {% endif %}
+    </span>
+  </div>
+  <a href="{{ url_for('student_portal.catalogue') }}" class="btn btn-secondary">Browse Full Catalogue</a>
+</div>
+
+{% macro render_book_section(section_title, books_list) %}
+<div class="card" style="padding: 1.5rem; margin-bottom: 1.5rem;">
+  <h2 style="font-size: 1.12rem; margin-bottom: 1rem;">{{ section_title }}</h2>
+  {% if books_list %}
+  <div class="catalogue-grid">
+    {% for book in books_list %}
+    <div class="book-card">
+      <div class="book-card-top">
+        <img src="{{ url_for('static', filename=book.resolved_cover) }}"
+             onerror="this.onerror=null;this.src='{{ url_for('static', filename='images/covers/fallback.svg') }}';"
+             alt="{{ book.title }} cover"
+             class="book-card-cover">
+        <div style="min-width: 0;">
+          <div style="display: flex; gap: 0.3rem; flex-wrap: wrap; margin-bottom: 0.3rem;">
+            {% if book.department %}<span class="badge badge-primary">{{ book.department }}</span>{% endif %}
+            <span class="badge badge-secondary">{{ book.category }}</span>
+          </div>
+          <h3 style="font-size: 0.96rem; margin: 0 0 0.25rem; line-height: 1.3;">{{ book.title }}</h3>
+          <p style="font-size: 0.8rem; margin: 0; color: var(--looop-muted);">{{ book.author }}</p>
+        </div>
+      </div>
+      <div style="font-size: 0.78rem; color: var(--looop-deep); background: var(--looop-mint); padding: 0.45rem 0.65rem; border-radius: 8px;">
+        {{ book.reason }}
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 0.5rem; border-top: 1px solid var(--border-light);">
+        <span class="badge {{ 'badge-success' if book.available_copies > 0 else 'badge-warning' }}">
+          {{ book.available_copies }} / {{ book.total_copies }} Avail.
+        </span>
+        <form action="{{ url_for('student_portal.create_reservation', book_id=book.id) }}" method="POST" style="margin: 0;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-sm {{ 'btn-primary' if book.available_copies > 0 else 'btn-secondary' }}">
+            {{ 'Reserve' if book.available_copies > 0 else 'Join Queue' }}
+          </button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p style="color: var(--looop-muted); margin: 0;">No titles in this recommendation section yet.</p>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{% if recs.personalized %}
+{{ render_book_section('Personalized for Your Reading Profile', recs.personalized) }}
+{% endif %}
+{{ render_book_section('Popular Books Across Campus', recs.popular) }}
+{{ render_book_section('Recently Added to LibraryDesk', recs.recent) }}
+{% endblock %}

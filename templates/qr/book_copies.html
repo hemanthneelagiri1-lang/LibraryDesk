@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}QR Copies — {{ book.title }}{% endblock %}
+{% block page_title %}Book Physical Copies &amp; QR Codes{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-title">
+    <h1>{{ book.title }}</h1>
+    <span class="page-header-subtitle">By {{ book.author }} &bull; Total: {{ book.total_copies }} &bull; Available: {{ book.available_copies }}</span>
+  </div>
+  <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+    <a href="{{ url_for('qr.printable_labels', book_id=book.id) }}" class="btn btn-dark">Print Labels for Book</a>
+    <a href="{{ url_for('books.view', book_id=book.id) }}" class="btn btn-secondary">Back to Book</a>
+  </div>
+</div>
+
+<div class="card" style="padding: 1.25rem; margin-bottom: 1.5rem;">
+  <form action="{{ url_for('qr.generate_book_copies', book_id=book.id) }}" method="POST" style="display: flex; gap: 0.75rem; align-items: end; flex-wrap: wrap;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div>
+      <label class="form-label" for="extra_copies">Add New Physical Copies (Optional)</label>
+      <input type="number" id="extra_copies" name="extra_copies" class="form-control" value="0" min="0" max="50" style="width: 180px;">
+    </div>
+    <button type="submit" class="btn btn-primary">Generate / Sync QR Copies</button>
+  </form>
+</div>
+
+<div class="catalogue-grid">
+  {% for c in copies %}
+  <div class="book-card">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <strong><code>{{ c.copy_code }}</code></strong>
+      {% if c.status == 'AVAILABLE' %}
+      <span class="badge badge-success">AVAILABLE</span>
+      {% elif c.status == 'ISSUED' %}
+      <span class="badge badge-warning">ISSUED</span>
+      {% else %}
+      <span class="badge badge-danger">{{ c.status }}</span>
+      {% endif %}
+    </div>
+
+    <div style="display: flex; justify-content: center; padding: 0.6rem; background: #FFFFFF; border: 1px solid var(--border-light); border-radius: 10px;">
+      <div style="width: 130px; height: 130px;">{{ c.qr_svg | safe }}</div>
+    </div>
+
+    <div style="font-size: 0.78rem; color: var(--text-muted);">
+      Token: <code>{{ c.qr_token }}</code>
+      {% if c.borrower_name %}
+      <br>Borrower: <strong>{{ c.borrower_name }}</strong> ({{ c.borrower_code }})
+      {% endif %}
+    </div>
+
+    {% if c.status != 'ISSUED' %}
+    <form action="{{ url_for('qr.update_copy_status', copy_id=c.id) }}" method="POST" style="display: flex; gap: 0.4rem; align-items: center;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="book_id" value="{{ book.id }}">
+      <select name="status" class="form-select" style="padding: 0.35rem 0.5rem; font-size: 0.8rem;">
+        <option value="AVAILABLE" {{ 'selected' if c.status == 'AVAILABLE' else '' }}>AVAILABLE</option>
+        <option value="LOST" {{ 'selected' if c.status == 'LOST' else '' }}>LOST</option>
+        <option value="DAMAGED" {{ 'selected' if c.status == 'DAMAGED' else '' }}>DAMAGED</option>
+      </select>
+      <button type="submit" class="btn btn-sm btn-secondary">Update</button>
+    </form>
+    {% else %}
+    <a href="{{ url_for('qr.view_copy', token=c.qr_token) }}" class="btn btn-sm btn-outline-primary">View Active Loan</a>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

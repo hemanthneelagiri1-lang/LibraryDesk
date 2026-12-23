@@ -1,5 +1,6 @@
 from database.connection import get_db_cursor
 from models.book_model import Book
+from services.qr_service import QRService
 
 class BookService:
     """Manages catalogue books, stock consistency, and search filters."""
@@ -211,6 +212,7 @@ class BookService:
                   clean_dept, int(publication_year), total_qty, total_qty, shelf_location.strip(),
                   description.strip() if description else "", cover_image))
             book_id = cursor.lastrowid
+            QRService.create_copies_in_tx(cursor, book_id, total_qty, status="AVAILABLE")
             conn.commit()
             return True, book_id
 
@@ -264,6 +266,32 @@ class BookService:
             """, (clean_isbn, title.strip(), author.strip(), publisher.strip(), category.strip(),
                   new_dept, int(publication_year), new_total, new_available, shelf_location.strip(),
                   description.strip() if description else "", new_cover, 1 if is_active else 0, book_id))
+
+            # Sync physical copy rows if total_copies increased or decreased
+            cursor.execute(
+                "SELECT COUNT(*) AS cnt FROM book_copies WHERE book_id = %s AND status IN ('AVAILABLE', 'ISSUED')",
+                (book_id,),
+            )
+            existing_active_copies = int(cursor.fetchone()["cnt"] or 0)
+            if new_total > existing_active_copies:
+                QRService.create_copies_in_tx(cursor, book_id, new_total - existing_active_copies, status="AVAILABLE")
+            elif new_total < existing_active_copies:
+                excess = existing_active_copies - new_total
+                cursor.execute(
+                    """
+                    SELECT id FROM book_copies
+                    WHERE book_id = %s AND status = 'AVAILABLE'
+                    ORDER BY id DESC
+                    LIMIT %s
+                    FOR UPDATE
+                    """,
+                    (book_id, excess),
+                )
+                to_del = [r["id"] for r in cursor.fetchall()]
+                if to_del:
+                    placeholders = ",".join(["%s"] * len(to_del))
+                    cursor.execute(f"DELETE FROM book_copies WHERE id IN ({placeholders})", tuple(to_del))
+
             conn.commit()
             return True, "Book updated successfully."
 

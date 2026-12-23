@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+
+{% block title %}Printable QR Labels{% endblock %}
+{% block page_title %}Printable QR Label Sheet{% endblock %}
+
+{% block extra_head %}
+<style>
+  .label-sheet-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.85rem;
+  }
+  .qr-label-tile {
+    background: #FFFFFF;
+    border: 1px dashed var(--border-medium);
+    border-radius: 10px;
+    padding: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    break-inside: avoid;
+  }
+  .qr-label-svg svg {
+    width: 82px;
+    height: 82px;
+    display: block;
+  }
+  @media (max-width: 900px) {
+    .label-sheet-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 560px) {
+    .label-sheet-grid { grid-template-columns: 1fr; }
+  }
+  @media print {
+    .no-print { display: none !important; }
+    .label-sheet-grid { grid-template-columns: repeat(3, 1fr) !important; gap: 0.45rem; }
+    .qr-label-tile { border: 1px solid #333; padding: 0.5rem; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header no-print">
+  <div class="page-header-title">
+    <h1>Printable Book QR Labels</h1>
+    <span class="page-header-subtitle">Showing {{ copies|length }} labels (multi-label A4 print layout)</span>
+  </div>
+  <div style="display: flex; gap: 0.65rem;">
+    <button type="button" class="btn btn-primary" onclick="window.print();">Print Label Sheet</button>
+    <a href="{{ url_for('qr.manage') }}" class="btn btn-secondary">Back to QR Inventory</a>
+  </div>
+</div>
+
+<form method="GET" action="{{ url_for('qr.printable_labels') }}" class="filter-bar no-print">
+  <div style="min-width: 170px;">
+    <select name="department" class="form-select">
+      <option value="">All Departments</option>
+      {% for dept in departments %}
+      <option value="{{ dept }}" {{ 'selected' if department == dept else '' }}>{{ dept }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div style="min-width: 130px;">
+    <select name="limit" class="form-select">
+      <option value="18">18 Labels</option>
+      <option value="36" selected>36 Labels</option>
+      <option value="72">72 Labels</option>
+    </select>
+  </div>
+  <button type="submit" class="btn btn-dark btn-sm">Load Sheet</button>
+</form>
+
+<div class="label-sheet-grid">
+  {% for c in copies %}
+  <div class="qr-label-tile">
+    <div class="qr-label-svg">{{ c.qr_svg | safe }}</div>
+    <div style="min-width: 0; font-size: 0.76rem;">
+      <div style="font-weight: 800; color: var(--looop-deep);">{{ c.copy_code }}</div>
+      <div style="font-weight: 600; color: var(--looop-navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 165px;">{{ c.title }}</div>
+      <div style="color: var(--looop-muted);">{{ c.department or 'General' }} &bull; Shelf {{ c.shelf_location }}</div>
+      <div style="color: var(--looop-muted); font-size: 0.68rem;">LibraryDesk</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

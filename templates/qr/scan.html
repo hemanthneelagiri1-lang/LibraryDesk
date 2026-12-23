@@ -1,0 +1,241 @@
+{% extends 'base.html' %}
+
+{% block title %}QR Code Scanner{% endblock %}
+{% block page_title %}Book Copy QR Scanner{% endblock %}
+
+{% block extra_head %}
+<style>
+  .scanner-stage {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    aspect-ratio: 4 / 3;
+    background: #064734;
+    border-radius: 16px;
+    overflow: hidden;
+    margin: 0 auto 1.25rem;
+    border: 2px solid var(--looop-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .scanner-stage video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .scanner-reticle {
+    position: absolute;
+    inset: 16%;
+    border: 2px solid rgba(233, 251, 243, 0.85);
+    border-radius: 12px;
+    pointer-events: none;
+    box-shadow: 0 0 0 9999px rgba(6, 71, 52, 0.25);
+  }
+  .scanner-laser {
+    position: absolute;
+    left: 6%;
+    right: 6%;
+    height: 2px;
+    background: #0FAF83;
+    box-shadow: 0 0 10px #0FAF83;
+    animation: qrScanLine 2.1s ease-in-out infinite;
+  }
+  @keyframes qrScanLine {
+    0%, 100% { top: 10%; }
+    50% { top: 88%; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-split-grid">
+  <!-- Left: Camera & Manual Token Lookup -->
+  <div class="card" style="padding: 1.5rem;">
+    <h2 style="font-size: 1.15rem; margin-bottom: 0.35rem;">Scan or Enter Copy QR Code</h2>
+    <p style="font-size: 0.86rem; margin-bottom: 1.25rem;">Point your device camera at a book copy QR label or paste the Copy ID / QR Token below.</p>
+
+    <div class="scanner-stage" id="scannerStage">
+      <video id="qrVideo" autoplay playsinline muted style="display: none;"></video>
+      <div id="scannerPlaceholder" style="text-align: center; color: #E9FBF3; padding: 1.5rem;">
+        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="margin-bottom: 0.5rem;">
+          <rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect>
+          <rect x="3" y="14" width="7" height="7"></rect><path d="M14 14h3v3h-3z"></path><path d="M17 17h4v4h-4z"></path>
+        </svg>
+        <div style="font-size: 0.9rem; font-weight: 600;">Camera Ready</div>
+        <div style="font-size: 0.78rem; opacity: 0.85;">Click Start Camera Scan to begin</div>
+      </div>
+      <div class="scanner-reticle">
+        <div class="scanner-laser"></div>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 0.65rem; justify-content: center; margin-bottom: 1.5rem;">
+      <button type="button" class="btn btn-primary" id="startCameraBtn" onclick="startQRScanner();">Start Camera Scan</button>
+      <button type="button" class="btn btn-secondary" id="stopCameraBtn" onclick="stopQRScanner();" style="display: none;">Stop Camera</button>
+    </div>
+
+    <form id="manualLookupForm" onsubmit="event.preventDefault(); lookupToken(document.getElementById('manualTokenInput').value);">
+      <label class="form-label" for="manualTokenInput">Manual Copy ID or QR Token Lookup</label>
+      <div style="display: flex; gap: 0.5rem;">
+        <input type="text" id="manualTokenInput" class="form-control" placeholder="e.g. LD-B00001-C001 or QR token..." required>
+        <button type="submit" class="btn btn-dark">Lookup</button>
+      </div>
+    </form>
+    <div id="scanFeedback" style="margin-top: 0.9rem;"></div>
+  </div>
+
+  <!-- Right: Scan Result & Workflow Panel -->
+  <div class="card" style="padding: 1.5rem;">
+    <h2 style="font-size: 1.15rem; margin-bottom: 0.35rem;">Scanned Book Copy Details</h2>
+    <p style="font-size: 0.86rem; margin-bottom: 1.25rem;">
+      {% if is_staff %}Staff can immediately issue available copies or return issued copies.{% else %}View copy availability or reserve this title.{% endif %}
+    </p>
+    <div id="qrResultContainer" class="empty-state" style="padding: 2rem 1rem;">
+      <p class="empty-state-title">Waiting for Scan</p>
+      <p class="empty-state-desc">Scan a QR label or enter a copy code on the left to inspect copy availability.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let videoStream = null;
+  let scanTimer = null;
+  const isStaff = {{ 'true' if is_staff else 'false' }};
+  const csrfToken = "{{ csrf_token() }}";
+
+  async function lookupToken(rawToken) {
+    const token = (rawToken || '').trim();
+    if (!token) return;
+    const fb = document.getElementById('scanFeedback');
+    fb.innerHTML = '<div class="alert alert-info">Looking up copy...</div>';
+    try {
+      const resp = await fetch(`/qr/lookup?token=${encodeURIComponent(token)}`);
+      const data = await resp.json();
+      if (!resp.ok || !data.found) {
+        fb.innerHTML = `<div class="alert alert-danger">${data.error || 'Copy not found.'}</div>`;
+        return;
+      }
+      fb.innerHTML = `<div class="alert alert-success">Matched copy <strong>${data.copy_code}</strong></div>`;
+      renderResultPanel(data);
+    } catch (err) {
+      fb.innerHTML = '<div class="alert alert-danger">Network error during QR lookup.</div>';
+    }
+  }
+
+  function renderResultPanel(d) {
+    const box = document.getElementById('qrResultContainer');
+    box.className = '';
+    const statusBadge = d.status === 'AVAILABLE'
+      ? '<span class="badge badge-success">AVAILABLE</span>'
+      : d.status === 'ISSUED'
+        ? '<span class="badge badge-warning">ISSUED</span>'
+        : `<span class="badge badge-danger">${d.status}</span>`;
+
+    let actionHtml = `<a href="${d.view_url}" class="btn btn-primary" style="margin-top: 1rem;">Open Full Copy Page</a>`;
+    if (isStaff && d.status === 'AVAILABLE') {
+      actionHtml = `
+        <form action="{{ url_for('loans.issue_book') }}" method="POST" style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border-light);">
+          <input type="hidden" name="csrf_token" value="${csrfToken}">
+          <input type="hidden" name="book_id" value="${d.book_id}">
+          <input type="hidden" name="copy_id" value="${d.copy_id}">
+          <label class="form-label">Issue Copy ${d.copy_code} to Student:</label>
+          <select name="student_id" class="form-select" required style="margin-bottom: 0.75rem;">
+            <option value="">-- Select Registered Student --</option>
+            {% for s in students %}
+            <option value="{{ s.id }}">{{ s.student_code }} — {{ s.full_name }} ({{ s.department }})</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn btn-primary btn-block">Confirm Issue This Copy</button>
+        </form>`;
+    } else if (isStaff && d.status === 'ISSUED' && d.active_loan_id) {
+      actionHtml = `
+        <div style="margin-top: 0.85rem; padding: 0.75rem; background: var(--looop-mint); border-radius: 10px; font-size: 0.86rem;">
+          Issued to: <strong>${d.borrower_name || ''}</strong> (${d.borrower_code || ''})<br>
+          Due Date: <strong>${d.active_due_date || ''}</strong>
+        </div>
+        <form action="{{ url_for('loans.return_workflow') }}" method="POST" style="margin-top: 0.85rem;">
+          <input type="hidden" name="csrf_token" value="${csrfToken}">
+          <input type="hidden" name="loan_id" value="${d.active_loan_id}">
+          <button type="submit" class="btn btn-dark btn-block">Process Return Now</button>
+        </form>`;
+    } else if (!isStaff) {
+      actionHtml = `
+        <form action="/student/reservations/create/${d.book_id}" method="POST" style="margin-top: 1rem;">
+          <input type="hidden" name="csrf_token" value="${csrfToken}">
+          <button type="submit" class="btn btn-primary btn-block">
+            ${d.available_copies > 0 ? 'Reserve This Book' : 'Join FIFO Waitlist'}
+          </button>
+        </form>`;
+    }
+
+    box.innerHTML = `
+      <div style="text-align: left;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.65rem;">
+          <code>${d.copy_code}</code>
+          ${statusBadge}
+        </div>
+        <h3 style="margin-bottom: 0.25rem;">${d.title}</h3>
+        <p style="font-size: 0.86rem; margin-bottom: 0.65rem;">${d.author} &bull; Dept: <strong>${d.department}</strong></p>
+        <div style="font-size: 0.84rem; color: var(--looop-muted);">
+          Shelf: <strong>${d.shelf_location}</strong> &bull;
+          Available Stock: <strong>${d.available_copies} / ${d.total_copies}</strong>
+        </div>
+        ${actionHtml}
+      </div>
+    `;
+  }
+
+  async function startQRScanner() {
+    const video = document.getElementById('qrVideo');
+    const ph = document.getElementById('scannerPlaceholder');
+    const fb = document.getElementById('scanFeedback');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      fb.innerHTML = '<div class="alert alert-warning">Camera API unavailable in this browser context. Use manual lookup below.</div>';
+      return;
+    }
+    try {
+      videoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      video.srcObject = videoStream;
+      video.style.display = 'block';
+      ph.style.display = 'none';
+      document.getElementById('startCameraBtn').style.display = 'none';
+      document.getElementById('stopCameraBtn').style.display = 'inline-flex';
+
+      if ('BarcodeDetector' in window) {
+        const detector = new BarcodeDetector({ formats: ['qr_code'] });
+        scanTimer = setInterval(async () => {
+          if (video.readyState === video.HAVE_ENOUGH_DATA) {
+            try {
+              const codes = await detector.detect(video);
+              if (codes.length > 0 && codes[0].rawValue) {
+                stopQRScanner();
+                document.getElementById('manualTokenInput').value = codes[0].rawValue;
+                lookupToken(codes[0].rawValue);
+              }
+            } catch (_) {}
+          }
+        }, 400);
+      } else {
+        fb.innerHTML = '<div class="alert alert-info">Camera active. If your browser lacks native BarcodeDetector, enter the Copy ID manually below.</div>';
+      }
+    } catch (e) {
+      fb.innerHTML = '<div class="alert alert-warning">Camera permission denied or no camera detected. Use manual lookup below.</div>';
+    }
+  }
+
+  function stopQRScanner() {
+    if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+    if (videoStream) {
+      videoStream.getTracks().forEach(t => t.stop());
+      videoStream = null;
+    }
+    document.getElementById('qrVideo').style.display = 'none';
+    document.getElementById('scannerPlaceholder').style.display = 'block';
+    document.getElementById('startCameraBtn').style.display = 'inline-flex';
+    document.getElementById('stopCameraBtn').style.display = 'none';
+  }
+</script>
+{% endblock %}

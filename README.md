@@ -293,7 +293,7 @@ Open your browser and navigate to:
 
 ## 8. Automated Test Suite Execution
 
-Execute the full suite of 37 automated unit, security, reservation, and integration tests using `pytest`:
+Execute the full suite of 46 automated unit, security, QR, notification, email, analytics, recommendation, digital library, activity log, and integration tests using `pytest`:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -v
@@ -305,10 +305,12 @@ The test suite covers:
 - **`tests/test_student_portal.py`**: Student profile updates, magic-byte validated photo uploads, and per-student dashboard isolation.
 - **`tests/test_reservations.py`**: Advance reservations, FIFO waiting queue, return-to-queue allocation, cancellation, and 48-hour expiry handling.
 - **`tests/test_catalogue_and_covers.py`**: 50+ genuine titles per department (8 departments), idempotent seeding, and book cover/fallback resolution.
-- **`tests/test_production_and_ui.py`**: `/health` endpoint, HTTP security headers, `ProductionConfig` hardening, SQL-safe sorting, payment pagination, and dashboard analytics/topbar rendering.
-- **`tests/test_fines.py`**: Due-date math, exact/overdue fine calculations, configurable rates, and `Decimal` precision.
-- **`tests/test_loan_rules.py`**: Max 3 active books, duplicate loan prevention, stock consistency, returns, and fine payment workflows.
-- **`tests/test_validations.py`**: Server-side student and book input validations.
+- **`tests/test_qr_management.py`**: Physical `book_copies` QR generation, idempotency, camera/manual lookup, copy-level issue/return, LOST/DAMAGED stock sync, and borrower privacy.
+- **`tests/test_notifications_and_email.py`**: Student Notification Centre privacy, read/unread state, deduplicated SMTP delivery, preferences, and non-blocking failure handling.
+- **`tests/test_analytics_and_recommendations.py`**: Real-data SQL aggregations with filters and history/fallback book recommendations.
+- **`tests/test_digital_library_and_logs.py`**: Strict PDF validation (`%PDF-`), storage outside `static/`, authorized streaming/downloads, and secret-redacted immutable admin activity logs.
+- **`tests/test_production_and_ui.py`**: `/health` endpoint, HTTP security headers, `ProductionConfig` hardening, SQL-safe sorting, payment pagination, and route rendering for all roles.
+- **`tests/test_fines.py`**, **`tests/test_loan_rules.py`**, **`tests/test_validations.py`**: Core borrowing rules, fine math, and input validations.
 
 ---
 
@@ -351,7 +353,9 @@ Verify `.gitignore` excludes `.env`, `.venv/`, and `__pycache__/`, then push the
    - `DB_PASSWORD=<hosted-mysql-password>`
    - `DB_NAME=library_management`
    - `DB_POOL_SIZE=8`
-   - `UPLOAD_ROOT=/var/data/uploads` (optional: attach a Render Persistent Disk at `/var/data` for uploaded profile/cover photos)
+   - `UPLOAD_ROOT=/var/data/uploads` (optional persistent disk for profile/cover photos)
+   - `DIGITAL_UPLOAD_ROOT=/var/data/protected_pdfs` (optional persistent disk outside `static/` for Digital Library PDFs)
+   - `MAIL_ENABLED=1`, `SMTP_HOST`, `SMTP_PORT=587`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_USE_TLS=1`, `MAIL_FROM_EMAIL`, `MAIL_FROM_NAME` (optional SMTP email alerts)
 3. Deploy the service. Render runs:
    - Build: `pip install -r requirements.txt`
    - Start: `gunicorn --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 60 app:app`

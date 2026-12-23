@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LibraryDesk — Animated System Overview &amp; Architecture</title>
+  <meta name="description" content="Interactive visual overview, animated workflows, technical architecture, and documentation for LibraryDesk College Library Management System.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/animations.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/overview.css') }}">
+</head>
+<body class="ov-page">
+
+  <!-- Clean White Top Navbar -->
+  <header class="ov-navbar">
+    <div class="ov-nav-inner">
+      <a href="{{ url_for('overview.index') }}" class="ov-brand">
+        <span class="ov-brand-badge">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"></path>
+            <path d="M6 6h10"></path><path d="M6 10h10"></path>
+          </svg>
+        </span>
+        <span>LibraryDesk</span>
+      </a>
+
+      <nav class="ov-nav-links" aria-label="Overview Sections">
+        <a href="{{ url_for('home.index') }}">Home</a>
+        <a href="#system-map">System Map</a>
+        <a href="#workflows">Workflows</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#documentation">Project Guide</a>
+      </nav>
+
+      <div class="ov-nav-actions">
+        {% if is_staff %}
+          <a href="{{ url_for('dashboard.index') }}" class="btn btn-sm btn-primary">Open Staff Dashboard</a>
+        {% elif is_student %}
+          <a href="{{ url_for('student_portal.dashboard') }}" class="btn btn-sm btn-primary">Open Student Portal</a>
+        {% else %}
+          <a href="{{ url_for('auth.student_register') }}" class="btn btn-sm btn-secondary">Student Register</a>
+          <a href="{{ url_for('auth.login') }}" class="btn btn-sm btn-primary">Sign In</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="ov-hero">
+    <div class="ov-hero-inner">
+      <div class="ov-eyebrow" style="background: rgba(233, 251, 243, 0.14); color: #E9FBF3; border-color: rgba(233, 251, 243, 0.25);">
+        <span class="ov-eyebrow-dot"></span>
+        <span>Institutional Library Operating Platform</span>
+      </div>
+      <h1>Every Book, Copy, Queue &amp; Alert Connected in Real Time</h1>
+      <p class="ov-hero-sub">
+        Explore how LibraryDesk orchestrates physical QR book tracking, 14-day borrowing rules, FIFO reservation queues,
+        automated notifications, authorized PDF resources, and institutional analytics across your campus.
+      </p>
+      <div style="display: flex; justify-content: center; gap: 0.75rem; flex-wrap: wrap;">
+        <a href="#system-map" class="btn btn-primary btn-lg">Explore Interactive Diagram</a>
+        <a href="#workflows" class="btn btn-secondary btn-lg">Watch Live Workflows</a>
+      </div>
+
+      <!-- Live Real MySQL Aggregate Stats -->
+      <div class="ov-hero-stats">
+        <div class="ov-hero-stat">
+          <div class="ov-hero-stat-val count-up">{{ summary.total_titles }}</div>
+          <div class="ov-hero-stat-lbl">Active Book Titles</div>
+        </div>
+        <div class="ov-hero-stat">
+          <div class="ov-hero-stat-val count-up">{{ summary.total_physical_copies }}</div>
+          <div class="ov-hero-stat-lbl">QR-Tracked Physical Copies</div>
+        </div>
+        <div class="ov-hero-stat">
+          <div class="ov-hero-stat-val count-up">{{ summary.departments_count }}</div>
+          <div class="ov-hero-stat-lbl">Engineering Departments</div>
+        </div>
+        <div class="ov-hero-stat">
+          <div class="ov-hero-stat-val count-up">{{ summary.digital_resources }}</div>
+          <div class="ov-hero-stat-lbl">Approved PDF Resources</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="ov-container">
+
+    <!-- 1. Animated 14-Module System Overview Diagram -->
+    <section id="system-map" class="ov-section reveal-on-scroll">
+      <div class="ov-section-header">
+        <div class="ov-eyebrow"><span class="ov-eyebrow-dot"></span><span>Interactive System Ecosystem</span></div>
+        <h2>How LibraryDesk Connects Every Module</h2>
+        <p>Click any module node to highlight its live connections, see how data flows through the central LibraryDesk engine, and inspect its real implementation.</p>
+      </div>
+
+      <div class="ov-map-shell">
+        <div class="ov-canvas-card">
+          <div class="ov-canvas-toolbar">
+            <div style="font-size: 0.86rem; font-weight: 700; color: #101828;">
+              14 Connected LibraryDesk Modules &bull; Animated Data Flow
+            </div>
+            <button type="button" id="toggleMapFlowBtn" class="btn btn-sm btn-secondary">Pause Flow</button>
+          </div>
+
+          <!-- Desktop/Tablet Interactive SVG Stage -->
+          <div class="ov-diagram-stage">
+            <svg id="ldSystemSvg" class="ov-diagram-svg" viewBox="0 0 1120 700" preserveAspectRatio="xMidYMid meet"></svg>
+            <div id="ldNodeOverlay" style="position: absolute; inset: 0;"></div>
+          </div>
+
+          <!-- Mobile Interactive Node Grid -->
+          <div id="ldMobileNodeGrid" class="ov-mobile-node-grid"></div>
+        </div>
+
+        <!-- Module Inspector Side Panel -->
+        <aside class="ov-inspector" aria-live="polite">
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+              <span id="inspTag" class="badge badge-primary">Central Engine</span>
+              <span style="font-size: 0.74rem; color: #667085;">Click any node</span>
+            </div>
+            <h3 id="inspTitle" style="font-size: 1.35rem; color: #101828; margin-bottom: 0.5rem;">LibraryDesk Core</h3>
+            <p id="inspDesc" style="font-size: 0.9rem; color: #475467; line-height: 1.6; margin-bottom: 1.15rem;"></p>
+
+            <h4 style="font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.06em; color: #667085; margin-bottom: 0.45rem;">Implemented Capabilities</h4>
+            <ul id="inspFeatures" style="padding-left: 1.15rem; font-size: 0.86rem; color: #101828; line-height: 1.75; margin-bottom: 1.25rem;"></ul>
+
+            <h4 style="font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.06em; color: #667085;">Connected Modules (Jump)</h4>
+            <div id="inspConnections" class="ov-chip-list"></div>
+          </div>
+
+          <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #EAECF0;">
+            <a id="inspOpenLink" href="{{ url_for('dashboard.index') }}" class="btn btn-primary btn-block">Open Module in LibraryDesk</a>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 2. Animated Step-by-Step Library Workflows -->
+    <section id="workflows" class="ov-section reveal-on-scroll">
+      <div class="ov-section-header">
+        <div class="ov-eyebrow"><span class="ov-eyebrow-dot"></span><span>Operational Storytelling</span></div>
+        <h2>Interactive Step-by-Step Workflows</h2>
+        <p>Switch between LibraryDesk's four core workflows, pause or replay at any step, or click an individual step to inspect it immediately.</p>
+      </div>
+
+      <div class="ov-workflow-card">
+        <div class="ov-wf-header">
+          <div class="ov-wf-tabs" role="tablist">
+            <button type="button" class="ov-wf-tab active" data-wf="issue">A. Book Issue</button>
+            <button type="button" class="ov-wf-tab" data-wf="return">B. Book Return</button>
+            <button type="button" class="ov-wf-tab" data-wf="reservation">C. Reservation</button>
+            <button type="button" class="ov-wf-tab" data-wf="digital">D. Digital Library</button>
+          </div>
+          <div class="ov-wf-controls">
+            <button type="button" id="wfPlayPauseBtn" class="btn btn-sm btn-primary">Pause</button>
+            <button type="button" id="wfReplayBtn" class="btn btn-sm btn-secondary">Replay</button>
+          </div>
+        </div>
+
+        <h3 id="wfCurrentTitle" style="font-size: 1.1rem; color: #064734; margin-bottom: 1rem;">Workflow A — Book Issue</h3>
+
+        <div class="ov-wf-track-wrap">
+          <div class="ov-wf-progress-track">
+            <div id="wfProgressFill" class="ov-wf-progress-fill"></div>
+          </div>
+          <div id="wfStepsGrid" class="ov-wf-steps-grid"></div>
+        </div>
+
+        <div class="ov-wf-narration">
+          <div>
+            <div id="wfNarrationStep" style="font-weight: 700; font-size: 0.95rem; color: #064734; margin-bottom: 0.2rem;"></div>
+            <div id="wfNarrationDesc" style="font-size: 0.86rem; color: #475467;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Animated Technical Architecture Diagram -->
+    <section id="architecture" class="ov-section reveal-on-scroll">
+      <div class="ov-section-header">
+        <div class="ov-eyebrow"><span class="ov-eyebrow-dot"></span><span>System Engineering</span></div>
+        <h2>4-Tier Modular Flask &amp; MySQL Architecture</h2>
+        <p>Click any architectural component below to inspect how the Frontend, Application Routing, Service Layer, and Database communicate during library operations.</p>
+      </div>
+
+      <!-- Animated Horizontal Flow Indicator Bar -->
+      <div style="background: #FFFFFF; border: 1px solid #EAECF0; border-radius: 16px; padding: 1rem 1.25rem; margin-bottom: 1.25rem;">
+        <svg viewBox="0 0 1000 38" style="width: 100%; height: 34px; display: block;">
+          <line x1="60" y1="19" x2="940" y2="19" stroke="#EAECF0" stroke-width="3" />
+          <line x1="60" y1="19" x2="940" y2="19" class="ov-edge-flow" />
+          <circle cx="120" cy="19" r="7" fill="#0FAF83" />
+          <circle cx="370" cy="19" r="7" fill="#087653" />
+          <circle cx="630" cy="19" r="7" fill="#0FAF83" />
+          <circle cx="880" cy="19" r="7" fill="#064734" />
+        </svg>
+      </div>
+
+      <div class="ov-arch-grid">
+        <div class="ov-arch-layer">
+          <div class="ov-arch-layer-head">
+            <strong style="color: #064734;">1. Frontend Layer</strong>
+            <span class="badge badge-primary">Client UI</span>
+          </div>
+          <div class="ov-arch-item active" data-layer="frontend">HTML5 &amp; Jinja2 Templates</div>
+          <div class="ov-arch-item" data-layer="frontend">CSS3 Design System</div>
+          <div class="ov-arch-item" data-layer="frontend">Interactive Scanner &amp; Navigation</div>
+          <div class="ov-arch-item" data-layer="frontend">Data Visualization Charts</div>
+        </div>
+
+        <div class="ov-arch-layer">
+          <div class="ov-arch-layer-head">
+            <strong style="color: #064734;">2. Backend Layer</strong>
+            <span class="badge badge-primary">Application Server</span>
+          </div>
+          <div class="ov-arch-item" data-layer="backend">Python Application Runtime</div>
+          <div class="ov-arch-item" data-layer="backend">Flask Modular Routing</div>
+          <div class="ov-arch-item" data-layer="backend">Role-Based Access Control</div>
+          <div class="ov-arch-item" data-layer="backend">CSRF &amp; Security Headers</div>
+        </div>
+
+        <div class="ov-arch-layer">
+          <div class="ov-arch-layer-head">
+            <strong style="color: #064734;">3. Service Layer</strong>
+            <span class="badge badge-success">Business Logic</span>
+          </div>
+          <div class="ov-arch-item" data-layer="services">QR Service &amp; Loan Service</div>
+          <div class="ov-arch-item" data-layer="services">Notification &amp; Email Services</div>
+          <div class="ov-arch-item" data-layer="services">Analytics &amp; Recommendation Services</div>
+          <div class="ov-arch-item" data-layer="services">Digital Library &amp; Activity Log Services</div>
+        </div>
+
+        <div class="ov-arch-layer">
+          <div class="ov-arch-layer-head">
+            <strong style="color: #064734;">4. Database Layer</strong>
+            <span class="badge badge-secondary">Persistence</span>
+          </div>
+          <div class="ov-arch-item" data-layer="database">MySQL Relational Storage</div>
+          <div class="ov-arch-item" data-layer="database">Connection Pooling</div>
+          <div class="ov-arch-item" data-layer="database">13 Normalized Relational Tables</div>
+          <div class="ov-arch-item" data-layer="database">Transaction Row Locking</div>
+        </div>
+      </div>
+
+      <div id="archDetailBox" style="margin-top: 1.25rem; background: #E9FBF3; border: 1px solid rgba(15, 175, 131, 0.35); border-radius: 14px; padding: 1rem 1.25rem;">
+        <p id="archDetailText" style="margin: 0; font-size: 0.9rem; color: #064734;">
+          <strong>Presentation Layer:</strong> Responsive HTML5 templates styled with emerald design tokens, SVG QR labels, interactive charts, and lightweight client interactions.
+        </p>
+      </div>
+    </section>
+
+    <!-- 4. Comprehensive 12-Part Project Documentation -->
+    <section id="documentation" class="ov-section reveal-on-scroll">
+      <div class="ov-section-header">
+        <div class="ov-eyebrow"><span class="ov-eyebrow-dot"></span><span>Complete System Specification</span></div>
+        <h2>LibraryDesk Project Documentation</h2>
+        <p>Expand any card below to inspect the problem statement, objectives, architecture, database schema, security controls, and roadmap.</p>
+      </div>
+
+      <div class="ov-doc-grid">
+        <details class="ov-doc-details" open>
+          <summary><span>1. Project Introduction</span><span class="ov-doc-chevron">&#9662;</span></summary>
+          <div class="ov-doc-body">
+            <strong>LibraryDesk</strong> is a modern College Library Management System that digitizes physical book-copy tracking via per-copy QR codes, automates 14-day borrowing and ₹2/day fine calculation, provides FIFO reservations, delivers PDF study resources, and equips staff and students with dedicated portals.
+          </div>
+        </details>
+
+        <details class="ov-doc-details" open>
+          <summary><span>2. Problem Statement</span><span class="ov-doc-chevron">&#9662;</span></summary>
+          <div class="ov-doc-body">
+            Traditional college libraries rely on manual ledgers or legacy tools without physical copy-level tracking, real-time stock locking, transparent reservation queues, or self-service student visibility—leading to lost copies, duplicate loans, miscalculated overdue fines, and zero digital study-material access.
+          </div>
+        </details>
+
+        <details class="ov-doc-details">
+          <summary><span>3. Project Objectives</span><span class="ov-doc-chevron">&#9662;</span></summary>
+          <div class="ov-doc-body">
+            Enforce strict server-side borrowing limits (max 3 active books, no duplicate active titles, 14-day cycle), assign unique scannable QR codes to every physical copy, automate exact ₹2.00/day overdue fine accounting, provide FIFO waitlists with 48-hour expiry, and centralize notifications, PDFs, analytics, and audit logs.
+          </div>
+        </details>
+
+        <details class="ov-doc-details">
+          <summary><span>4. Proposed Solution</span><span class="ov-doc-chevron">&#9662;</span></summary>
+          <div class="ov-doc-body">
+            An integrated web platform backed by transaction-safe concurrency locks, role-separated portals for Administrators/Librarians and Students, per-copy QR labeling and scanning, email + in-app alerts, and protected PDF delivery.
+          </div>
+        </details>
+
+        <details class="ov-doc-details">
+          <summary><span>5. Main Features</span><span class="ov-doc-chevron">&#9662;</span></summary>
+          <div class="ov-doc-body">
+            • Per-Copy QR Code Generation, Label Sheets &amp; Camera/Manual Scanning<br>
+            • 400+ Department Books (CSE, AI/DS, ECE, EEE, MECH, CIVIL, CHEM, IT) with Cover Fallbacks<br>
+            • 14-Day Issue/Return, ₹2/Day Fine Payments &amp; Printable Receipts<br>
+            • Advance Reservations, FIFO Queue &amp; 48-Hour Expiry<br>
+            • Student Notification Centre &amp; Configurable Email Alerts<br>
+            • Advanced Library Analytics, Book Recommendations, Digital PDF Library &amp; Admin Activity Logs.
+          </div>
+        </details>
+
+        <details class="ov-doc-details">
+          <summary><span>6. User Roles</span><span class="ov-doc-chevron">&#9662;</span></summary>
+          <div class="ov-doc-body">
+            <strong>Administrator / Librarian:</strong> Full access to circulation desk, physical QR copy inventory, student &amp; catalogue management, fine collections, PDF uploads, notification preferences, analytics, institutional CSV reports, and audit activity logs.<br><br>
+            <strong>Student:</strong> Self-registration, profile &amp; photo upload, isolated loan/fine dashboard, book discovery &amp; recommendations, FIFO reservations, QR availability scan, Notification Centre, and authorized PDF downloads.
+          </div>
+        </details>
+
+        <details class="ov-doc-details">
+          <summary><span>7. System Architecture</span><span class="ov-doc-chevron">&#9662;</span></summary>
+          <div class="ov-doc-body">
+            Follows strict separation of concerns: <strong>Presentation Layer</strong> (templates &amp; interactive UI) &rarr; <strong>Application Routes</strong> (role access control &amp; validation) &rarr; <strong>Services</strong> (transactional borrowing, QR, queue, and fine rules) &rarr; <strong>Database</strong> (relational storage &amp; indexes).
+          </div>
+        </details>
+
+        <details class="ov-doc-details">
+          <summary><span>8. Technology Stack</span><span class="ov-doc-chevron">&#9662;</span></summary>
+          <div class="ov-doc-body">
+            Python 3, Flask, MySQL, Jinja2, HTML5, CSS3, JavaScript, Chart.js, and SVG QR code generation.
+          </div>
+        </details>
+
+        <details class="ov-doc-details">
+          <summary><span>9. Database Overview</span><span class="ov-doc-chevron">&#9662;</span></summary>
+          <div class="ov-doc-body">
+            13 relational tables covering users, students, books, physical book copies, loans, fine payments, reservations, notifications, notification preferences, email logs, digital resources, and admin activity logs.
+          </div>
+        </details>
+
+        <details class="ov-doc-details">
+          <summary><span>10. Security Features</span><span class="ov-doc-chevron">&#9662;</span></summary>
+          <div class="ov-doc-body">
+            Cryptographic password hashing, strict staff and student role-based access control, CSRF protection, parameterized database queries, file-signature validation on image &amp; PDF uploads, protected server-side PDF storage, CSV export protection, HTTP security headers, and secret-redacted activity logs.
+          </div>
+        </details>
+
+        <details class="ov-doc-details">
+          <summary><span>11. Benefits</span><span class="ov-doc-chevron">&#9662;</span></summary>
+          <div class="ov-doc-body">
+            Eliminates manual register errors, prevents race-condition double borrowing, gives students real-time transparency into due dates/fines/queues, accelerates physical shelf audits via QR labels, and scales cleanly across campus departments.
+          </div>
+        </details>
+
+        <details class="ov-doc-details">
+          <summary><span>12. Future Scope</span><span class="ov-doc-chevron">&#9662;</span></summary>
+          <div class="ov-doc-body">
+            Multi-branch campus federation, automated reminder scheduling, ISBN external metadata lookup, RFID gate hardware bridge, and mobile offline catalogue caching.
+          </div>
+        </details>
+      </div>
+    </section>
+
+  </main>
+
+  <footer style="background: #FFFFFF; border-top: 1px solid #EAECF0; padding: 1.75rem 1.5rem; text-align: center; color: #667085; font-size: 0.85rem;">
+    <strong>LibraryDesk</strong> &bull; Smart College Library Management System
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/ui.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/overview.js') }}"></script>
+</body>
+</html>

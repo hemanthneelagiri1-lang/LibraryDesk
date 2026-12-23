@@ -1,0 +1,243 @@
+{% extends 'base.html' %}
+
+{% block title %}Advanced Analytics{% endblock %}
+{% block page_title %}Institutional Analytics Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-title">
+    <h1>Advanced Library Analytics</h1>
+    <span class="page-header-subtitle">Real-time institutional insights across physical copies, circulation trends, reservations &amp; fines</span>
+  </div>
+  <a href="{{ url_for('reports.index') }}" class="btn btn-secondary">Institutional Reports</a>
+</div>
+
+<form method="GET" action="{{ url_for('analytics.index') }}" class="filter-bar">
+  <div>
+    <label class="form-label" style="font-size: 0.76rem; margin-bottom: 0.2rem;">From Date</label>
+    <input type="date" name="start_date" class="form-control" value="{{ start_date }}">
+  </div>
+  <div>
+    <label class="form-label" style="font-size: 0.76rem; margin-bottom: 0.2rem;">To Date</label>
+    <input type="date" name="end_date" class="form-control" value="{{ end_date }}">
+  </div>
+  <div style="min-width: 170px;">
+    <label class="form-label" style="font-size: 0.76rem; margin-bottom: 0.2rem;">Department</label>
+    <select name="department" class="form-select">
+      <option value="">All Departments</option>
+      {% for dept in departments %}
+      <option value="{{ dept }}" {{ 'selected' if department == dept else '' }}>{{ dept }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-primary btn-sm">Apply Filters</button>
+  {% if start_date or end_date or department %}
+  <a href="{{ url_for('analytics.index') }}" class="btn btn-secondary btn-sm">Reset</a>
+  {% endif %}
+</form>
+
+<!-- KPI Summary Grid -->
+<div class="stats-grid">
+  <div class="card stat-card">
+    <div class="stat-details">
+      <span class="stat-value count-up">{{ analytics.kpis.total_books }}</span>
+      <span class="stat-label">Active Titles ({{ analytics.kpis.total_copies }} copies)</span>
+    </div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-details">
+      <span class="stat-value count-up">{{ analytics.kpis.available_copies }}</span>
+      <span class="stat-label">Available Copies ({{ analytics.kpis.issued_copies }} issued)</span>
+    </div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-details">
+      <span class="stat-value count-up">{{ analytics.kpis.lost_copies + analytics.kpis.damaged_copies }}</span>
+      <span class="stat-label">Lost ({{ analytics.kpis.lost_copies }}) / Damaged ({{ analytics.kpis.damaged_copies }})</span>
+    </div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-details">
+      <span class="stat-value count-up">{{ analytics.kpis.total_students }}</span>
+      <span class="stat-label">Registered Students</span>
+    </div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-details">
+      <span class="stat-value count-up">{{ analytics.kpis.active_loans }}</span>
+      <span class="stat-label">Active Loans ({{ analytics.kpis.overdue_books }} overdue)</span>
+    </div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-details">
+      <span class="stat-value count-up">{{ analytics.kpis.pending_reservations }}</span>
+      <span class="stat-label">Pending Reservations</span>
+    </div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-details">
+      <span class="stat-value">{{ analytics.kpis.fines_collected | currency }}</span>
+      <span class="stat-label">Fines Collected</span>
+    </div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-details">
+      <span class="stat-value">{{ analytics.kpis.outstanding_fines | currency }}</span>
+      <span class="stat-label">Outstanding Fines</span>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Grid 1: Monthly Trends + Inventory Status -->
+<div class="charts-grid">
+  <div class="card">
+    <div class="card-header"><span class="card-title">Monthly Issue &amp; Return Trends</span></div>
+    <div class="card-body">
+      {% if analytics.monthly_trends.labels %}
+      <div class="chart-canvas-wrap"><canvas id="monthlyTrendsChart"></canvas></div>
+      {% else %}
+      <div class="empty-state"><p class="empty-state-title">No Loan Trends in Range</p><p class="empty-state-desc">Adjust your date filter to view monthly circulation trends.</p></div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">Physical Inventory Distribution</span></div>
+    <div class="card-body">
+      <div class="chart-canvas-wrap"><canvas id="inventoryDistChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Grid 2: Popular Departments + Reservation Breakdown -->
+<div class="charts-grid">
+  <div class="card">
+    <div class="card-header"><span class="card-title">Popular Departments (Total Borrows)</span></div>
+    <div class="card-body">
+      {% if analytics.popular_departments %}
+      <div class="chart-canvas-wrap"><canvas id="popularDeptsChart"></canvas></div>
+      {% else %}
+      <div class="empty-state"><p class="empty-state-title">No Department Activity</p></div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">Reservation Queue &amp; Outcome Trends</span></div>
+    <div class="card-body">
+      <div class="chart-canvas-wrap"><canvas id="resTrendsChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- Tables: Most Borrowed Books & Student Activity -->
+<div class="dashboard-split-grid">
+  <div class="card">
+    <div class="card-header"><span class="card-title">Most Borrowed Books (Top 10)</span></div>
+    <div class="card-body" style="padding: 0;">
+      {% if analytics.most_borrowed %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead><tr><th>Title</th><th>Dept</th><th>Borrows</th><th>Active</th></tr></thead>
+          <tbody>
+            {% for b in analytics.most_borrowed %}
+            <tr>
+              <td><strong>{{ b.title }}</strong><br><small style="color: var(--looop-muted);">{{ b.author }}</small></td>
+              <td><span class="badge badge-primary">{{ b.dept }}</span></td>
+              <td><strong>{{ b.borrow_count }}</strong></td>
+              <td>{{ b.active_count }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state"><p class="empty-state-title">No Borrowing Data</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title">Student Borrowing Activity (Top 10)</span></div>
+    <div class="card-body" style="padding: 0;">
+      {% if analytics.top_students %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead><tr><th>Student</th><th>Dept</th><th>Total Loans</th><th>Active</th></tr></thead>
+          <tbody>
+            {% for s in analytics.top_students %}
+            <tr>
+              <td><strong>{{ s.full_name }}</strong><br><small style="color: var(--looop-muted);">{{ s.student_code }}</small></td>
+              <td>{{ s.department }}</td>
+              <td><strong>{{ s.total_loans }}</strong></td>
+              <td>{{ s.active_loans }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state"><p class="empty-state-title">No Student Activity</p></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    if (typeof Chart === 'undefined') return;
+
+    const monthly = {{ analytics.monthly_trends | tojson }};
+    if (monthly.labels && monthly.labels.length && document.getElementById('monthlyTrendsChart')) {
+      new Chart(document.getElementById('monthlyTrendsChart'), {
+        type: 'line',
+        data: {
+          labels: monthly.labels,
+          datasets: [
+            { label: 'Books Issued', data: monthly.issues, borderColor: '#0FAF83', backgroundColor: 'rgba(15,175,131,0.15)', fill: true, tension: 0.35 },
+            { label: 'Books Returned', data: monthly.returns, borderColor: '#064734', backgroundColor: 'rgba(6,71,52,0.08)', fill: true, tension: 0.35 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true } } }
+      });
+    }
+
+    const inv = {{ analytics.inventory_chart | tojson }};
+    if (document.getElementById('inventoryDistChart')) {
+      new Chart(document.getElementById('inventoryDistChart'), {
+        type: 'doughnut',
+        data: {
+          labels: inv.labels,
+          datasets: [{ data: inv.values, backgroundColor: ['#0FAF83', '#064734', '#B42318', '#F59E0B'], borderWidth: 2, borderColor: '#fff' }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom' } } }
+      });
+    }
+
+    const popDepts = {{ analytics.popular_departments | tojson }};
+    if (popDepts && popDepts.length && document.getElementById('popularDeptsChart')) {
+      new Chart(document.getElementById('popularDeptsChart'), {
+        type: 'bar',
+        data: {
+          labels: popDepts.map(d => d.dept),
+          datasets: [{ label: 'Total Borrows', data: popDepts.map(d => d.total_borrows), backgroundColor: '#0FAF83', borderRadius: 6 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+      });
+    }
+
+    const resData = {{ analytics.reservation_chart | tojson }};
+    if (document.getElementById('resTrendsChart')) {
+      new Chart(document.getElementById('resTrendsChart'), {
+        type: 'bar',
+        data: {
+          labels: resData.labels,
+          datasets: [{ label: 'Reservations', data: resData.values, backgroundColor: ['#0FAF83', '#F59E0B', '#064734', '#667085', '#B42318'], borderRadius: 6 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+      });
+    }
+  });
+</script>
+{% endblock %}

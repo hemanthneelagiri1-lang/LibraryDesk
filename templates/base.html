@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/animations.css') }}">
 
   {% block extra_head %}{% endblock %}
 </head>
@@ -37,6 +38,37 @@
 
         <div class="topbar-right">
           {% if current_user and current_user.role == 'student' %}
+          <!-- Student Notification Bell Dropdown -->
+          <div class="notif-bell-wrap" style="position: relative;">
+            <button type="button" class="btn btn-sm btn-secondary" id="notifBellBtn" aria-label="Notifications" onclick="toggleNotifMenu(event)" style="position: relative; padding: 0.45rem 0.7rem;">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+              </svg>
+              {% if unread_notif_count and unread_notif_count > 0 %}
+              <span class="notif-badge-pill" style="position: absolute; top: -6px; right: -6px; background: var(--looop-primary); color: #fff; font-size: 0.68rem; font-weight: 800; padding: 2px 6px; border-radius: 999px; line-height: 1.2;">{{ unread_notif_count }}</span>
+              {% endif %}
+            </button>
+            <div id="notifDropdown" class="notif-dropdown-panel" style="display: none; position: absolute; right: 0; top: calc(100% + 8px); width: 320px; max-width: 90vw; background: #fff; border: 1px solid var(--border-light); border-radius: 14px; box-shadow: var(--shadow-lg); z-index: 250; overflow: hidden;">
+              <div style="padding: 0.75rem 1rem; border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center;">
+                <strong style="font-size: 0.88rem; color: var(--looop-navy);">Notifications ({{ unread_notif_count }})</strong>
+                <a href="{{ url_for('student_portal.notifications') }}" style="font-size: 0.78rem; color: var(--looop-dark); font-weight: 600;">View All</a>
+              </div>
+              <div style="max-height: 280px; overflow-y: auto;">
+                {% if recent_notifications %}
+                  {% for rn in recent_notifications %}
+                  <a href="{{ rn.link_url or url_for('student_portal.notifications') }}" style="display: block; padding: 0.7rem 1rem; border-bottom: 1px solid var(--border-light); background: {{ 'var(--looop-mint)' if not rn.is_read else '#fff' }};">
+                    <div style="font-size: 0.82rem; font-weight: 600; color: var(--looop-navy);">{{ rn.title }}</div>
+                    <div style="font-size: 0.75rem; color: var(--looop-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ rn.message }}</div>
+                  </a>
+                  {% endfor %}
+                {% else %}
+                  <div style="padding: 1.25rem; text-align: center; font-size: 0.82rem; color: var(--looop-muted);">No notifications yet</div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
           <a href="{{ url_for('student_portal.catalogue') }}" class="btn btn-sm btn-primary">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"></path>
@@ -93,15 +125,17 @@
       });
     }
 
-    // Prevent double-submission & show loading feedback on POST forms
-    document.querySelectorAll('form[method="POST"], form[method="post"]').forEach(function(form) {
-      form.addEventListener('submit', function() {
-        const btn = form.querySelector('button[type="submit"]');
-        if (btn && !btn.disabled) {
-          btn.dataset.origText = btn.innerHTML;
-          btn.style.opacity = '0.78';
-        }
-      });
+    function toggleNotifMenu(e) {
+      e.stopPropagation();
+      const dd = document.getElementById('notifDropdown');
+      if (dd) dd.style.display = dd.style.display === 'none' ? 'block' : 'none';
+    }
+    document.addEventListener('click', function(e) {
+      const dd = document.getElementById('notifDropdown');
+      const btn = document.getElementById('notifBellBtn');
+      if (dd && btn && !dd.contains(e.target) && !btn.contains(e.target)) {
+        dd.style.display = 'none';
+      }
     });
 
     // Auto-dismiss non-error flash banners after 5s
@@ -113,6 +147,7 @@
       });
     }, 5000);
   </script>
+  <script src="{{ url_for('static', filename='js/ui.js') }}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

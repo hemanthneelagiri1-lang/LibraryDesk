@@ -3,6 +3,8 @@ from services.student_service import StudentService
 from services.auth_service import AuthService
 from services.book_service import BookService
 from services.reservation_service import ReservationService
+from services.notification_service import NotificationService
+from services.recommendation_service import RecommendationService
 from utils.security import student_required
 from utils.uploads import save_uploaded_image, remove_uploaded_image
 
@@ -20,7 +22,16 @@ def dashboard():
         session.clear()
         flash("Student account not found.", "warning")
         return redirect(url_for("auth.student_login"))
-    return render_template("student_portal/dashboard.html", profile=profile)
+    recommendations = RecommendationService.get_recommendations_for_student(student_id, limit=4)
+    return render_template("student_portal/dashboard.html", profile=profile, recommendations=recommendations)
+
+
+@student_portal_bp.route("/recommendations")
+@student_required
+def recommendations():
+    student_id = session.get("student_id")
+    recs = RecommendationService.get_recommendations_for_student(student_id, limit=8)
+    return render_template("student_portal/recommendations.html", recs=recs)
 
 
 @student_portal_bp.route("/profile", methods=["GET", "POST"])
@@ -176,3 +187,51 @@ def cancel_reservation(reservation_id):
     )
     flash(msg, "success" if ok else "danger")
     return redirect(url_for("student_portal.reservations"))
+
+
+@student_portal_bp.route("/notifications")
+@student_required
+def notifications():
+    student_id = session.get("student_id")
+    page = request.args.get("page", 1, type=int)
+    filter_mode = request.args.get("filter", "all").strip().lower()
+    unread_only = filter_mode == "unread"
+    limit = 15
+    offset = (page - 1) * limit
+
+    items, total = NotificationService.get_student_notifications(
+        student_id=student_id,
+        unread_only=unread_only,
+        limit=limit,
+        offset=offset,
+    )
+    unread_count = NotificationService.get_unread_count(student_id)
+    total_pages = (total + limit - 1) // limit if total > 0 else 1
+
+    return render_template(
+        "student_portal/notifications.html",
+        notifications=items,
+        total=total,
+        unread_count=unread_count,
+        filter_mode=filter_mode,
+        page=page,
+        total_pages=total_pages,
+    )
+
+
+@student_portal_bp.route("/notifications/<int:notif_id>/read", methods=["POST"])
+@student_required
+def mark_notification_read(notif_id):
+    student_id = session.get("student_id")
+    NotificationService.mark_as_read(notif_id, student_id)
+    return redirect(request.referrer or url_for("student_portal.notifications"))
+
+
+@student_portal_bp.route("/notifications/read-all", methods=["POST"])
+@student_required
+def mark_all_notifications_read():
+    student_id = session.get("student_id")
+    count = NotificationService.mark_all_as_read(student_id)
+    flash(f"Marked {count} notification(s) as read.", "success")
+    return redirect(request.referrer or url_for("student_portal.notifications"))
+

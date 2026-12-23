@@ -43,3 +43,7 @@ htmlcov/
 
 # Logs
 *.log
+
+# User/Protected Uploads
+protected_uploads/
+static/uploads/

@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+
+{% block title %}Notification &amp; Email Settings{% endblock %}
+{% block page_title %}Email Notifications &amp; Announcements{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-title">
+    <h1>Notifications &amp; Email Dispatch</h1>
+    <span class="page-header-subtitle">Configure notification categories, send announcements, and monitor email delivery logs</span>
+  </div>
+  <form action="{{ url_for('admin_notifications.sweep_reminders') }}" method="POST" style="margin: 0;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-dark">Run Due / Overdue Reminder Sweep</button>
+  </form>
+</div>
+
+<div class="dashboard-split-grid">
+  <!-- Preferences -->
+  <div class="card" style="padding: 1.5rem;">
+    <h2 style="font-size: 1.1rem; margin-bottom: 0.75rem;">Email Notification Categories</h2>
+    <form action="{{ url_for('admin_notifications.update_preferences') }}" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.25rem;">
+        {% for p in prefs %}
+        <label style="display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.65rem; border: 1px solid var(--border-light); border-radius: 10px; cursor: pointer;">
+          <input type="checkbox" name="pref_{{ p.category }}" value="1" {{ 'checked' if p.is_enabled else '' }} style="margin-top: 0.25rem;">
+          <div>
+            <div style="font-weight: 600; color: var(--looop-navy);">{{ p.label }} <code style="font-size: 0.74rem;">{{ p.category }}</code></div>
+            <small style="color: var(--looop-muted);">{{ p.description }}</small>
+          </div>
+        </label>
+        {% endfor %}
+      </div>
+      <button type="submit" class="btn btn-primary">Save Notification Settings</button>
+    </form>
+  </div>
+
+  <!-- Announcement Broadcast -->
+  <div class="card" style="padding: 1.5rem;">
+    <h2 style="font-size: 1.1rem; margin-bottom: 0.75rem;">Send Library Announcement</h2>
+    <p style="font-size: 0.85rem; margin-bottom: 1rem;">Sends an in-app notification to every active student's Notification Centre and dispatches an email alert when enabled.</p>
+    <form action="{{ url_for('admin_notifications.send_announcement') }}" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label class="form-label" for="annTitle">Announcement Title <span class="required">*</span></label>
+        <input type="text" id="annTitle" name="title" class="form-control" placeholder="e.g. Extended Exam-Week Library Hours" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="annMsg">Announcement Message <span class="required">*</span></label>
+        <textarea id="annMsg" name="message" class="form-control" rows="5" placeholder="Write the institutional announcement..." required></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Broadcast Announcement</button>
+    </form>
+  </div>
+</div>
+
+<!-- Email Delivery Logs -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Email Delivery Audit Log ({{ total }})</span>
+    <form method="GET" action="{{ url_for('admin_notifications.index') }}" style="display: flex; gap: 0.5rem;">
+      <select name="status" class="form-select" style="padding: 0.35rem 0.6rem; font-size: 0.82rem;">
+        <option value="">All Statuses</option>
+        {% for st in ['SENT', 'SKIPPED', 'FAILED'] %}
+        <option value="{{ st }}" {{ 'selected' if status == st else '' }}>{{ st }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-sm btn-dark">Filter</button>
+    </form>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    {% if logs %}
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Timestamp</th>
+            <th>Recipient</th>
+            <th>Category</th>
+            <th>Subject</th>
+            <th>Status</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in logs %}
+          <tr>
+            <td>{{ log.created_at | format_date('%d %b %Y %H:%M') }}</td>
+            <td>{{ log.recipient_email }}</td>
+            <td><span class="badge badge-secondary">{{ log.category }}</span></td>
+            <td>{{ log.subject }}</td>
+            <td>
+              {% if log.status == 'SENT' %}
+              <span class="badge badge-success">SENT</span>
+              {% elif log.status == 'SKIPPED' %}
+              <span class="badge badge-warning">SKIPPED</span>
+              {% else %}
+              <span class="badge badge-danger">FAILED</span>
+              {% endif %}
+            </td>
+            <td><small style="color: var(--looop-muted);">{{ log.error_message or '—' }}</small></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include 'components/pagination.html' %}
+    {% else %}
+    <div class="empty-state">
+      <p class="empty-state-title">No Email Logs Yet</p>
+      <p class="empty-state-desc">Email delivery attempts and category skips will be logged here.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

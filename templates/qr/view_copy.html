@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block title %}Copy {{ copy.copy_code }}{% endblock %}
+{% block page_title %}Physical Copy Details{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 720px; margin: 0 auto; padding: 1.75rem;">
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem; flex-wrap: wrap;">
+    <div style="flex: 1; min-width: 240px;">
+      <div style="display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.5rem;">
+        <code>{{ copy.copy_code }}</code>
+        {% if copy.status == 'AVAILABLE' %}
+        <span class="badge badge-success">AVAILABLE</span>
+        {% elif copy.status == 'ISSUED' %}
+        <span class="badge badge-warning">ISSUED</span>
+        {% else %}
+        <span class="badge badge-danger">{{ copy.status }}</span>
+        {% endif %}
+      </div>
+      <h1 style="font-size: 1.45rem; margin-bottom: 0.35rem;">{{ copy.title }}</h1>
+      <p style="font-size: 0.92rem; margin-bottom: 0.75rem;">By <strong>{{ copy.author }}</strong> &bull; {{ copy.publisher }}</p>
+      <div style="font-size: 0.88rem; color: var(--looop-muted); line-height: 1.8;">
+        <div>Department: <strong>{{ copy.department or copy.category }}</strong></div>
+        <div>Shelf Location: <strong>{{ copy.shelf_location }}</strong></div>
+        <div>Title Availability: <strong>{{ copy.available_copies }} / {{ copy.total_copies }} copies available</strong></div>
+        {% if is_staff and copy.borrower_name %}
+        <div>Current Borrower: <strong>{{ copy.borrower_name }}</strong> ({{ copy.borrower_code }}) &bull; Due: <strong>{{ copy.active_due_date | format_date }}</strong></div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div style="padding: 0.75rem; background: #FFFFFF; border: 1px solid var(--border-light); border-radius: 12px; text-align: center;">
+      <div style="width: 120px; height: 120px;">{{ qr_svg | safe }}</div>
+      <small style="color: var(--looop-muted); font-size: 0.72rem;">{{ copy.copy_code }}</small>
+    </div>
+  </div>
+
+  <hr style="margin: 1.5rem 0; border: none; border-top: 1px solid var(--border-light);">
+
+  {% if is_staff %}
+    {% if copy.status == 'AVAILABLE' %}
+    <form action="{{ url_for('loans.issue_book') }}" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="book_id" value="{{ copy.book_id }}">
+      <input type="hidden" name="copy_id" value="{{ copy.id }}">
+      <div class="form-group">
+        <label class="form-label" for="student_id">Issue This Physical Copy to Student</label>
+        <select id="student_id" name="student_id" class="form-select" required>
+          <option value="">-- Select Student --</option>
+          {% for s in students %}
+          <option value="{{ s.id }}">{{ s.student_code }} — {{ s.full_name }} ({{ s.department }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary">Issue Copy {{ copy.copy_code }}</button>
+    </form>
+    {% elif copy.status == 'ISSUED' and copy.active_loan_id %}
+    <form action="{{ url_for('loans.return_workflow') }}" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="loan_id" value="{{ copy.active_loan_id }}">
+      <button type="submit" class="btn btn-dark">Return Copy {{ copy.copy_code }}</button>
+    </form>
+    {% endif %}
+  {% else %}
+    <form action="{{ url_for('student_portal.create_reservation', book_id=copy.book_id) }}" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-primary">
+        {{ 'Reserve This Book' if copy.available_copies > 0 else 'Join FIFO Waitlist' }}
+      </button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

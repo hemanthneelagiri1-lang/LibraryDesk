@@ -189,9 +189,17 @@
       </div>
 
       <div style="margin-top: 1.65rem; padding-top: 1.1rem; border-top: 1px solid var(--border-light); text-align: center;">
-        <p style="font-size: 0.78rem; color: var(--looop-muted);">
+        <p style="font-size: 0.78rem; color: var(--looop-muted); margin-bottom: 0.5rem;">
           LibraryDesk Institutional Access &bull; Role-Based Security Enabled
         </p>
+        <div style="display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap;">
+          <a href="{{ url_for('home.index') }}" style="font-size: 0.82rem; font-weight: 600; color: var(--looop-dark);">
+            &larr; Home Page
+          </a>
+          <a href="{{ url_for('overview.index') }}" style="font-size: 0.82rem; font-weight: 600; color: var(--looop-dark);">
+            Explore Animated System Overview &rarr;
+          </a>
+        </div>
       </div>
     </div>
   </div>

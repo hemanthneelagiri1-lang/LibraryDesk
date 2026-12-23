@@ -24,6 +24,9 @@
     <a href="{{ url_for('books.edit', book_id=detail.book.id) }}" class="btn btn-secondary">
       Edit Book
     </a>
+    <a href="{{ url_for('qr.book_copies', book_id=detail.book.id) }}" class="btn btn-outline-primary">
+      QR Copies
+    </a>
     <form action="{{ url_for('books.toggle_status', book_id=detail.book.id) }}" method="POST" style="margin: 0;">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button type="submit" class="btn btn-sm {{ 'btn-dark' if detail.book.is_active else 'btn-primary' }}" style="height: 100%;">
@@ -205,4 +208,27 @@
     {% endif %}
   </div>
 </div>
+
+{% if related_books %}
+<div class="card" style="margin-top: 1.5rem; padding: 1.5rem;">
+  <h2 style="font-size: 1.1rem; margin-bottom: 1rem;">Related Books in {{ detail.book.department or detail.book.category }}</h2>
+  <div class="catalogue-grid">
+    {% for rb in related_books %}
+    <a href="{{ url_for('books.view', book_id=rb.id) }}" class="book-card" style="text-decoration: none;">
+      <div class="book-card-top">
+        <img src="{{ url_for('static', filename=rb.resolved_cover) }}"
+             onerror="this.onerror=null;this.src='{{ url_for('static', filename='images/covers/fallback.svg') }}';"
+             alt="{{ rb.title }} cover"
+             class="book-card-cover">
+        <div style="min-width: 0;">
+          <span class="badge badge-primary" style="margin-bottom: 0.25rem;">{{ rb.department or rb.category }}</span>
+          <h3 style="font-size: 0.94rem; margin: 0 0 0.2rem;">{{ rb.title }}</h3>
+          <p style="font-size: 0.78rem; margin: 0; color: var(--looop-muted);">{{ rb.author }}</p>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
 {% endblock %}

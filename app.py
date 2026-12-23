@@ -15,6 +15,13 @@ from routes import (
     loan_bp,
     report_bp,
     student_portal_bp,
+    qr_bp,
+    admin_notif_bp,
+    analytics_bp,
+    digital_bp,
+    activity_bp,
+    overview_bp,
+    home_bp,
 )
 
 
@@ -46,6 +53,13 @@ def create_app(config_class=None):
     app.register_blueprint(loan_bp)
     app.register_blueprint(report_bp)
     app.register_blueprint(student_portal_bp)
+    app.register_blueprint(qr_bp)
+    app.register_blueprint(admin_notif_bp)
+    app.register_blueprint(analytics_bp)
+    app.register_blueprint(digital_bp)
+    app.register_blueprint(activity_bp)
+    app.register_blueprint(overview_bp)
+    app.register_blueprint(home_bp)
 
     # Health check endpoint for hosting providers (Render, Railway, uptime monitors)
     @app.route("/health")
@@ -84,6 +98,17 @@ def create_app(config_class=None):
     @app.context_processor
     def inject_global_template_vars():
         is_logged_in = bool(session.get("user_id") or session.get("student_id"))
+        unread_notif_count = 0
+        recent_notifications = []
+        if session.get("role") == "student" and session.get("student_id"):
+            try:
+                from services.notification_service import NotificationService
+                sid = session.get("student_id")
+                unread_notif_count = NotificationService.get_unread_count(sid)
+                recent_notifications = NotificationService.get_recent_preview(sid, limit=5)
+            except Exception:
+                unread_notif_count = 0
+                recent_notifications = []
         return {
             "csrf_token": generate_csrf_token,
             "current_user": {
@@ -95,6 +120,8 @@ def create_app(config_class=None):
                 "role": session.get("role"),
                 "profile_image": session.get("profile_image"),
             } if is_logged_in else None,
+            "unread_notif_count": unread_notif_count,
+            "recent_notifications": recent_notifications,
             "app_name": "LibraryDesk",
             "today_date": date.today(),
         }

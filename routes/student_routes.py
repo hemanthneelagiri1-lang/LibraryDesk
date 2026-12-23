@@ -1,5 +1,6 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from services.student_service import StudentService
+from services.activity_log_service import ActivityLogService
 from utils.security import staff_required
 
 student_bp = Blueprint("students", __name__, url_prefix="/students")
@@ -61,6 +62,7 @@ def register():
         )
 
         if success:
+            ActivityLogService.log_action("STUDENT_CREATE", f"Registered student '{full_name}' ({student_code.upper()})", "student", result)
             flash(f"Student '{full_name}' ({student_code.upper()}) registered successfully!", "success")
             return redirect(url_for("students.view", student_id=result))
         else:
@@ -107,6 +109,7 @@ def edit(student_id):
         )
 
         if success:
+            ActivityLogService.log_action("STUDENT_UPDATE", f"Updated student #{student_id} ({student_code.upper()})", "student", student_id)
             flash("Student details updated successfully.", "success")
             return redirect(url_for("students.view", student_id=student_id))
         else:
@@ -119,6 +122,7 @@ def edit(student_id):
 def toggle_status(student_id):
     success, msg = StudentService.toggle_active_status(student_id)
     if success:
+        ActivityLogService.log_action("STUDENT_TOGGLE", f"Student #{student_id}: {msg}", "student", student_id)
         flash(msg, "success")
     else:
         flash(msg, "danger")
@@ -129,6 +133,7 @@ def toggle_status(student_id):
 def delete(student_id):
     success, msg = StudentService.delete_student(student_id)
     if success:
+        ActivityLogService.log_action("STUDENT_DELETE", f"Deleted student #{student_id}", "student", student_id)
         flash(msg, "success")
         return redirect(url_for("students.index"))
     else:

@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LibraryDesk — Smart College Library Management</title>
+  <meta name="description" content="Discover. Read. Grow. Your college library, reimagined for the digital age with QR code tracking, FIFO reservations, notifications, analytics, and digital PDFs.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/animations.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
+</head>
+<body class="ld-home">
+
+  <!-- Sticky White Navigation Bar -->
+  <header class="ld-home-nav">
+    <div class="ld-home-nav-inner">
+      <a href="{{ url_for('home.index') }}" class="ld-home-brand">
+        <span class="ld-home-brand-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"></path>
+            <path d="M6 6h10"></path><path d="M6 10h10"></path>
+          </svg>
+        </span>
+        <span>LibraryDesk</span>
+      </a>
+
+      <nav class="ld-home-links" aria-label="Home Sections">
+        <a href="#intro" class="ld-home-link is-active" data-section="intro">Introduction</a>
+        <a href="#why" class="ld-home-link" data-section="why">Why LibraryDesk</a>
+        <a href="#how-it-works" class="ld-home-link" data-section="how-it-works">How It Works</a>
+        <a href="#features" class="ld-home-link" data-section="features">Features</a>
+        <a href="#technology" class="ld-home-link" data-section="technology">Technology</a>
+        <a href="{{ url_for('overview.index') }}" class="ld-home-link">System Map</a>
+      </nav>
+
+      <div class="ld-home-nav-cta">
+        {% if is_staff %}
+          <a href="{{ url_for('dashboard.index') }}" class="btn btn-sm btn-primary">Staff Dashboard</a>
+        {% elif is_student %}
+          <a href="{{ url_for('student_portal.dashboard') }}" class="btn btn-sm btn-primary">Student Portal</a>
+        {% else %}
+          <a href="{{ url_for('auth.student_register') }}" class="btn btn-sm btn-secondary">Register</a>
+          <a href="{{ url_for('auth.login') }}" class="btn btn-sm btn-primary">Sign In</a>
+        {% endif %}
+      </div>
+
+      <button type="button" id="ldMobileMenuBtn" class="ld-mobile-menu-btn" aria-label="Toggle Menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Animated Mobile Menu Drawer -->
+    <div id="ldMobileDrawer" class="ld-mobile-drawer">
+      <a href="#intro" class="ld-home-link">Introduction</a>
+      <a href="#why" class="ld-home-link">Why LibraryDesk</a>
+      <a href="#how-it-works" class="ld-home-link">How It Works</a>
+      <a href="#features" class="ld-home-link">Features</a>
+      <a href="#technology" class="ld-home-link">Technology</a>
+      <a href="{{ url_for('overview.index') }}" class="ld-home-link">Interactive System Map</a>
+      <div style="display: flex; gap: 0.65rem; padding-top: 0.5rem;">
+        {% if is_staff %}
+          <a href="{{ url_for('dashboard.index') }}" class="btn btn-sm btn-primary" style="flex: 1;">Staff Dashboard</a>
+        {% elif is_student %}
+          <a href="{{ url_for('student_portal.dashboard') }}" class="btn btn-sm btn-primary" style="flex: 1;">Student Portal</a>
+        {% else %}
+          <a href="{{ url_for('auth.student_register') }}" class="btn btn-sm btn-secondary" style="flex: 1;">Register</a>
+          <a href="{{ url_for('auth.login') }}" class="btn btn-sm btn-primary" style="flex: 1;">Sign In</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <!-- 1. Main Two-Sided Hero Section -->
+  <section class="ld-hero">
+    <div class="ld-hero-grid">
+      <!-- LEFT SIDE — TEXT CONTENT -->
+      <div>
+        <div class="ld-hero-eyebrow">
+          <span class="ov-eyebrow-dot"></span>
+          <span>SMART COLLEGE LIBRARY MANAGEMENT</span>
+        </div>
+
+        <h1 class="ld-hero-title">Discover. Read. Grow.</h1>
+        <p class="ld-hero-subtitle">Your library, reimagined for the digital age.</p>
+        <p class="ld-hero-desc">
+          Explore thousands of learning opportunities, reserve your favourite books, scan QR codes and manage your entire reading journey through one intelligent library platform.
+        </p>
+
+        <div class="ld-hero-actions">
+          {% if is_staff %}
+            <a href="{{ url_for('books.index') }}" class="btn btn-primary btn-lg ld-btn-arrow">
+              <span>Explore Library</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </a>
+          {% elif is_student %}
+            <a href="{{ url_for('student_portal.catalogue') }}" class="btn btn-primary btn-lg ld-btn-arrow">
+              <span>Explore Library</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </a>
+          {% else %}
+            <a href="{{ url_for('auth.student_login') }}" class="btn btn-primary btn-lg ld-btn-arrow">
+              <span>Explore Library</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </a>
+          {% endif %}
+          <a href="{{ url_for('overview.index') }}" class="btn btn-secondary btn-lg ld-btn-arrow">
+            <span>Discover LibraryDesk</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 16 16 12 12 8"></polyline><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+          </a>
+        </div>
+
+        <blockquote class="ld-hero-quote">
+          <p>"A reader lives a thousand lives before he dies. The man who never reads lives only one."</p>
+        </blockquote>
+      </div>
+
+      <!-- RIGHT SIDE — ANIMATED 3D/ISOMETRIC BOOK ILLUSTRATION -->
+      <div class="ld-hero-visual" id="ldHeroVisual">
+        <div class="ld-scene-bg-glow"></div>
+
+        <!-- Floating Knowledge Labels -->
+        <span class="ld-float-pill ld-pill-explore">Explore</span>
+        <span class="ld-float-pill ld-pill-learn">Learn</span>
+        <span class="ld-float-pill ld-pill-discover">Discover</span>
+        <span class="ld-float-pill ld-pill-knowledge">Knowledge</span>
+
+        <!-- Isometric Animated SVG Book Scene -->
+        <svg class="ld-scene-svg" viewBox="0 0 540 490" aria-label="Animated floating books and open book illustration">
+          <defs>
+            <linearGradient id="emeraldGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0FAF83"/>
+              <stop offset="100%" stop-color="#064734"/>
+            </linearGradient>
+            <linearGradient id="rayGrad" x1="0.5" y1="1" x2="0.5" y2="0">
+              <stop offset="0%" stop-color="#0FAF83" stop-opacity="0.28"/>
+              <stop offset="100%" stop-color="#E9FBF3" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+
+          <!-- Animated Light Rays -->
+          <g class="anim-rays">
+            <polygon points="270,255 155,48 225,38" fill="url(#rayGrad)"/>
+            <polygon points="270,255 245,26 305,26" fill="url(#rayGrad)"/>
+            <polygon points="270,255 320,38 395,58" fill="url(#rayGrad)"/>
+          </g>
+
+          <!-- Circular Orbital Paths -->
+          <g class="anim-orbit-slow">
+            <circle cx="270" cy="245" r="198" fill="none" stroke="#0FAF83" stroke-opacity="0.24" stroke-width="1.5" stroke-dasharray="6 9"/>
+            <!-- Orbiting QR Badge Icon -->
+            <g transform="translate(468, 245)">
+              <circle r="15" fill="#FFFFFF" stroke="#0FAF83" stroke-width="1.5"/>
+              <rect x="-6" y="-6" width="5" height="5" fill="#064734"/>
+              <rect x="1" y="-6" width="5" height="5" fill="#0FAF83"/>
+              <rect x="-6" y="1" width="5" height="5" fill="#0FAF83"/>
+              <rect x="1" y="1" width="5" height="5" fill="#064734"/>
+            </g>
+          </g>
+
+          <g class="anim-orbit-reverse">
+            <circle cx="270" cy="245" r="148" fill="none" stroke="#064734" stroke-opacity="0.16" stroke-width="1.5" stroke-dasharray="3 7"/>
+            <!-- Orbiting Bookmark Icon -->
+            <g transform="translate(122, 245)">
+              <circle r="13" fill="#E9FBF3" stroke="#064734" stroke-width="1.5"/>
+              <path d="M-4,-6 h8 v12 l-4,-3 l-4,3 z" fill="#064734"/>
+            </g>
+          </g>
+
+          <!-- Soft Glowing Particles -->
+          <circle cx="110" cy="145" r="4.5" fill="#0FAF83" class="anim-particle-1"/>
+          <circle cx="430" cy="135" r="5" fill="#064734" class="anim-particle-2"/>
+          <circle cx="165" cy="355" r="4" fill="#087653" class="anim-particle-3"/>
+          <circle cx="405" cy="340" r="4.5" fill="#0FAF83" class="anim-particle-1"/>
+          <circle cx="270" cy="52" r="4" fill="#0FAF83" class="anim-particle-2"/>
+
+          <!-- Floating Drifting Book Pages -->
+          <g class="anim-page-drift-1" transform="translate(155, 118)">
+            <rect width="34" height="44" rx="4" fill="#FFFFFF" stroke="#0FAF83" stroke-width="1.2"/>
+            <line x1="7" y1="12" x2="27" y2="12" stroke="#D0D5DD" stroke-width="2"/>
+            <line x1="7" y1="20" x2="24" y2="20" stroke="#D0D5DD" stroke-width="2"/>
+            <line x1="7" y1="28" x2="27" y2="28" stroke="#E9FBF3" stroke-width="2"/>
+          </g>
+          <g class="anim-page-drift-2" transform="translate(362, 108)">
+            <rect width="32" height="42" rx="4" fill="#FFFFFF" stroke="#064734" stroke-width="1.2"/>
+            <line x1="6" y1="12" x2="26" y2="12" stroke="#D0D5DD" stroke-width="2"/>
+            <line x1="6" y1="20" x2="22" y2="20" stroke="#0FAF83" stroke-width="2"/>
+            <line x1="6" y1="28" x2="25" y2="28" stroke="#D0D5DD" stroke-width="2"/>
+          </g>
+
+          <!-- Floating Hardcover Book 1 (Top Left - Deep Emerald Isometric) -->
+          <g class="anim-book-float-1" transform="translate(62, 155)">
+            <polygon points="0,24 54,0 82,16 28,40" fill="#064734"/>
+            <polygon points="0,24 28,40 28,54 0,38" fill="#087653"/>
+            <polygon points="28,40 82,16 82,30 28,54" fill="#E9FBF3" stroke="#064734" stroke-width="1"/>
+          </g>
+
+          <!-- Floating Hardcover Book 2 (Top Right - Primary Green Isometric) -->
+          <g class="anim-book-float-2" transform="translate(388, 165)">
+            <polygon points="0,22 52,0 80,15 28,37" fill="#0FAF83"/>
+            <polygon points="0,22 28,37 28,51 0,36" fill="#064734"/>
+            <polygon points="28,37 80,15 80,29 28,51" fill="#FFFFFF" stroke="#087653" stroke-width="1"/>
+          </g>
+
+          <!-- Floating Hardcover Book 3 (Bottom Left - Dark Navy Isometric) -->
+          <g class="anim-book-float-3" transform="translate(76, 305)">
+            <polygon points="0,20 48,0 74,14 26,34" fill="#101828"/>
+            <polygon points="0,20 26,34 26,46 0,32" fill="#064734"/>
+            <polygon points="26,34 74,14 74,26 26,46" fill="#E9FBF3" stroke="#101828" stroke-width="1"/>
+          </g>
+
+          <!-- Floating Hardcover Book 4 (Bottom Right - Emerald Mint) -->
+          <g class="anim-book-float-4" transform="translate(384, 300)">
+            <polygon points="0,20 48,0 74,14 26,34" fill="#087653"/>
+            <polygon points="0,20 26,34 26,46 0,32" fill="#064734"/>
+            <polygon points="26,34 74,14 74,26 26,46" fill="#FFFFFF" stroke="#064734" stroke-width="1"/>
+          </g>
+
+          <!-- CENTRE PIECE: Large 3D Isometric Open Book with Animated Turning Page -->
+          <g class="anim-open-book">
+            <!-- Ground Shadow -->
+            <ellipse cx="270" cy="316" rx="120" ry="20" fill="#064734" opacity="0.14"/>
+            <!-- Outer Hardcover Base -->
+            <polygon points="150,248 270,292 390,248 390,262 270,308 150,262" fill="#064734"/>
+            <!-- Left Open Page Stack -->
+            <polygon points="156,238 270,278 270,294 156,252" fill="#EAECF0"/>
+            <polygon points="158,214 268,252 268,280 158,240" fill="#FFFFFF" stroke="#D0D5DD" stroke-width="1.2"/>
+            <!-- Text Lines on Left Page -->
+            <line x1="176" y1="230" x2="246" y2="254" stroke="#0FAF83" stroke-width="3" stroke-linecap="round"/>
+            <line x1="176" y1="242" x2="238" y2="263" stroke="#CBD5E1" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="176" y1="252" x2="244" y2="275" stroke="#CBD5E1" stroke-width="2.5" stroke-linecap="round"/>
+
+            <!-- Right Open Page Stack -->
+            <polygon points="270,278 384,238 384,252 270,294" fill="#EAECF0"/>
+            <polygon points="272,252 382,214 382,240 272,280" fill="#FFFFFF" stroke="#D0D5DD" stroke-width="1.2"/>
+            <!-- Text Lines on Right Page -->
+            <line x1="292" y1="254" x2="362" y2="230" stroke="#064734" stroke-width="3" stroke-linecap="round"/>
+            <line x1="292" y1="264" x2="352" y2="243" stroke="#CBD5E1" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="292" y1="274" x2="360" y2="250" stroke="#CBD5E1" stroke-width="2.5" stroke-linecap="round"/>
+
+            <!-- Animated Turning Page -->
+            <g class="anim-page-flip">
+              <polygon points="270,252 368,205 368,233 270,280" fill="#E9FBF3" stroke="#0FAF83" stroke-width="1.4"/>
+              <line x1="288" y1="254" x2="348" y2="225" stroke="#0FAF83" stroke-width="2.4" stroke-linecap="round"/>
+              <line x1="288" y1="265" x2="340" y2="240" stroke="#087653" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+            </g>
+
+            <!-- Book Spine Accent -->
+            <rect x="266" y="252" width="8" height="44" rx="4" fill="url(#emeraldGrad)"/>
+          </g>
+        </svg>
+
+        <!-- Floating Rotating Quotation Card -->
+        <div class="ld-quote-rotator">
+          <p id="ldRotatingQuote" class="ld-quote-text">"Today a reader, tomorrow a leader."</p>
+          <div class="ld-quote-dots" aria-label="Select Reading Quote">
+            <button type="button" class="ld-quote-dot active" aria-label="Quote 1"></button>
+            <button type="button" class="ld-quote-dot" aria-label="Quote 2"></button>
+            <button type="button" class="ld-quote-dot" aria-label="Quote 3"></button>
+            <button type="button" class="ld-quote-dot" aria-label="Quote 4"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- A. LibraryDesk Introduction -->
+  <section id="intro" class="ld-sec reveal-on-scroll">
+    <div class="ld-sec-inner ld-intro-grid">
+      <div>
+        <div class="ov-eyebrow"><span class="ov-eyebrow-dot"></span><span>About LibraryDesk</span></div>
+        <h2 style="font-size: clamp(1.65rem, 2.8vw, 2.2rem); margin-bottom: 0.85rem;">Built for Modern College Libraries</h2>
+        <p style="font-size: 1rem; color: #667085; line-height: 1.7; margin-bottom: 1rem;">
+          <strong>LibraryDesk</strong> transforms traditional campus library operations into a transparent, real-time digital ecosystem.
+          From assigning scannable QR codes to every physical copy to enforcing 14-day borrowing policies, managing FIFO waitlists, and delivering digital PDF study materials, every workflow happens seamlessly in one place.
+        </p>
+        <a href="{{ url_for('overview.index') }}" class="btn btn-outline-primary ld-btn-arrow">
+          <span>View Animated Architecture &amp; System Map</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+        </a>
+      </div>
+
+      <!-- Real Live MySQL Database Counters -->
+      <div class="ld-metric-cards">
+        <div class="ld-metric-box">
+          <div class="ld-metric-num count-up">{{ summary.total_titles }}</div>
+          <div class="ld-metric-lbl">Active Book Titles in Catalogue</div>
+        </div>
+        <div class="ld-metric-box">
+          <div class="ld-metric-num count-up">{{ summary.total_physical_copies }}</div>
+          <div class="ld-metric-lbl">Unique QR-Tracked Physical Copies</div>
+        </div>
+        <div class="ld-metric-box">
+          <div class="ld-metric-num count-up">{{ summary.departments_count }}</div>
+          <div class="ld-metric-lbl">Academic Engineering Departments</div>
+        </div>
+        <div class="ld-metric-box">
+          <div class="ld-metric-num count-up">{{ summary.digital_resources }}</div>
+          <div class="ld-metric-lbl">Approved Digital PDF Resources</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- B. Why LibraryDesk? -->
+  <section id="why" class="ld-sec ld-sec-light reveal-on-scroll">
+    <div class="ld-sec-inner">
+      <div class="ld-sec-head">
+        <div class="ov-eyebrow"><span class="ov-eyebrow-dot"></span><span>Why LibraryDesk?</span></div>
+        <h2>Everything a Campus Library Needs</h2>
+        <p>Six integrated pillars designed to save librarians hours every day and empower students with instant clarity.</p>
+      </div>
+
+      <div class="ld-cards-3">
+        <div class="ld-feature-card">
+          <div class="ld-feature-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"></path><path d="M8 7h8"></path></svg>
+          </div>
+          <h3>Smart Book Catalogue</h3>
+          <p>Department-organized inventory across CSE, AI/DS, ECE, EEE, MECH, CIVIL, CHEM, and IT with live stock counts and cover art.</p>
+        </div>
+
+        <div class="ld-feature-card">
+          <div class="ld-feature-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect><path d="M14 14h3v3h-3z"></path></svg>
+          </div>
+          <h3>QR Code Book Tracking</h3>
+          <p>Every physical copy receives its own cryptographic QR token, printable sheet label, camera scan lookup, and copy-level circulation tracking.</p>
+        </div>
+
+        <div class="ld-feature-card">
+          <div class="ld-feature-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line></svg>
+          </div>
+          <h3>Easy Book Reservations</h3>
+          <p>Reserve available books for 48-hour pickup or join a fair FIFO waiting queue that automatically allocates copies on return.</p>
+        </div>
+
+        <div class="ld-feature-card">
+          <div class="ld-feature-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+          </div>
+          <h3>Automated Fine Management</h3>
+          <p>Exact ₹2.00/day overdue fine calculation, partial or full fine collection, balance tracking, and instant printable receipts.</p>
+        </div>
+
+        <div class="ld-feature-card">
+          <div class="ld-feature-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+          </div>
+          <h3>Student Notifications</h3>
+          <p>Persistent Notification Centre bell alerts plus configurable non-blocking SMTP emails for issues, due dates, reservations, and fines.</p>
+        </div>
+
+        <div class="ld-feature-card">
+          <div class="ld-feature-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+          </div>
+          <h3>Digital PDF Library</h3>
+          <p>Approved lecture notes, lab manuals, and reference PDFs stored securely in protected server storage with department &amp; semester filtering.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- C. How LibraryDesk Works -->
+  <section id="how-it-works" class="ld-sec reveal-on-scroll">
+    <div class="ld-sec-inner">
+      <div class="ld-sec-head">
+        <div class="ov-eyebrow"><span class="ov-eyebrow-dot"></span><span>Simple Reading Journey</span></div>
+        <h2>How LibraryDesk Works</h2>
+        <p>Five clear steps from discovering a textbook to completing a stress-free return.</p>
+      </div>
+
+      <div class="ld-steps-wrap">
+        <svg class="ld-steps-svg-bar" viewBox="0 0 1000 28" preserveAspectRatio="none">
+          <line x1="60" y1="14" x2="940" y2="14" stroke="#EAECF0" stroke-width="3"/>
+          <line x1="60" y1="14" x2="940" y2="14" stroke="#0FAF83" stroke-width="3" stroke-dasharray="10 10" style="animation: ovDashFlow 1.8s linear infinite;"/>
+        </svg>
+
+        <div class="ld-steps-row">
+          <div class="ld-step-card is-active">
+            <span class="ld-step-badge">1</span>
+            <h3 style="font-size: 0.96rem; margin-bottom: 0.3rem;">Discover a Book</h3>
+            <p style="font-size: 0.82rem; color: #667085; margin: 0;">Search by title, author, ISBN, department, or personalized recommendations.</p>
+          </div>
+          <div class="ld-step-card">
+            <span class="ld-step-badge">2</span>
+            <h3 style="font-size: 0.96rem; margin-bottom: 0.3rem;">Check Availability</h3>
+            <p style="font-size: 0.82rem; color: #667085; margin: 0;">View real-time physical copy counts, shelf locations, or scan a QR label.</p>
+          </div>
+          <div class="ld-step-card">
+            <span class="ld-step-badge">3</span>
+            <h3 style="font-size: 0.96rem; margin-bottom: 0.3rem;">Reserve or Borrow</h3>
+            <p style="font-size: 0.82rem; color: #667085; margin: 0;">Hold an available copy for 48 hours, join the FIFO queue, or issue at desk.</p>
+          </div>
+          <div class="ld-step-card">
+            <span class="ld-step-badge">4</span>
+            <h3 style="font-size: 0.96rem; margin-bottom: 0.3rem;">Read</h3>
+            <p style="font-size: 0.82rem; color: #667085; margin: 0;">Track your 14-day due date, receive reminders, and access digital PDFs.</p>
+          </div>
+          <div class="ld-step-card">
+            <span class="ld-step-badge">5</span>
+            <h3 style="font-size: 0.96rem; margin-bottom: 0.3rem;">Return</h3>
+            <p style="font-size: 0.82rem; color: #667085; margin: 0;">Staff scans QR to log return, auto-allocate to waitlist, and confirm receipt.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- D. Key Features -->
+  <section id="features" class="ld-sec ld-sec-mint reveal-on-scroll">
+    <div class="ld-sec-inner">
+      <div class="ld-sec-head">
+        <div class="ov-eyebrow"><span class="ov-eyebrow-dot"></span><span>Platform Capabilities</span></div>
+        <h2>Key Features Built Into Every Layer</h2>
+        <p>Engineered for institutional reliability, strict data privacy, and effortless daily use.</p>
+      </div>
+
+      <div class="ld-cards-4">
+        <div class="ld-feature-card">
+          <h3>Per-Copy QR Labels</h3>
+          <p>Print multi-label A4 sheets and track AVAILABLE, ISSUED, LOST, or DAMAGED copies.</p>
+        </div>
+        <div class="ld-feature-card">
+          <h3>Personalized Discovery</h3>
+          <p>SQL recommendations from your own borrowing history, department, and campus popularity.</p>
+        </div>
+        <div class="ld-feature-card">
+          <h3>Advanced SQL Analytics</h3>
+          <p>Live Chart.js visuals for monthly trends, department demand, inventory &amp; fines.</p>
+        </div>
+        <div class="ld-feature-card">
+          <h3>Role-Based Security</h3>
+          <p>Strict staff and student isolation, cryptographic password hashing, CSRF protection &amp; activity logs.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- E. Technology Overview -->
+  <section id="technology" class="ld-sec reveal-on-scroll">
+    <div class="ld-sec-inner">
+      <div class="ld-sec-head">
+        <div class="ov-eyebrow"><span class="ov-eyebrow-dot"></span><span>Platform Architecture</span></div>
+        <h2>How LibraryDesk Works Under the Hood</h2>
+        <p>Structured in clear layers so book searches stay fast, transactions remain accurate, and institutional records stay protected.</p>
+      </div>
+
+      <div class="ld-tech-diagram">
+        <svg viewBox="0 0 1000 30" style="width: 100%; height: 24px; display: block;">
+          <line x1="50" y1="15" x2="950" y2="15" stroke="#EAECF0" stroke-width="2.5"/>
+          <line x1="50" y1="15" x2="950" y2="15" stroke="#0FAF83" stroke-width="2.5" stroke-dasharray="8 8" style="animation: ovDashFlow 1.8s linear infinite;"/>
+        </svg>
+        <div class="ld-tech-grid">
+          <div class="ld-tech-node"><strong>Python 3</strong><span>Core Business Logic</span></div>
+          <div class="ld-tech-node"><strong>Flask</strong><span>Routing &amp; Security</span></div>
+          <div class="ld-tech-node"><strong>MySQL</strong><span>Transactional Storage</span></div>
+          <div class="ld-tech-node"><strong>HTML5 &amp; Jinja2</strong><span>Dynamic Templates</span></div>
+          <div class="ld-tech-node"><strong>CSS3</strong><span>Responsive Design</span></div>
+          <div class="ld-tech-node"><strong>JavaScript</strong><span>QR, Charts &amp; Motion</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- F. Call to Action -->
+  <section class="ld-sec reveal-on-scroll" style="padding-top: 1.5rem;">
+    <div class="ld-sec-inner">
+      <div class="ld-cta-banner">
+        <h2>Your next great discovery starts here.</h2>
+        <p>Explore your college library and make every reading moment count.</p>
+        <div style="display: flex; justify-content: center; gap: 0.9rem; flex-wrap: wrap;">
+          {% if is_staff %}
+            <a href="{{ url_for('books.index') }}" class="btn btn-primary btn-lg ld-btn-arrow">
+              <span>Explore Library</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </a>
+          {% elif is_student %}
+            <a href="{{ url_for('student_portal.catalogue') }}" class="btn btn-primary btn-lg ld-btn-arrow">
+              <span>Explore Library</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </a>
+          {% else %}
+            <a href="{{ url_for('auth.student_login') }}" class="btn btn-primary btn-lg ld-btn-arrow">
+              <span>Explore Library</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </a>
+          {% endif %}
+          <a href="{{ url_for('overview.index') }}" class="btn btn-secondary btn-lg">System Architecture</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- G. Footer -->
+  <footer class="ld-footer">
+    <div class="ld-footer-inner">
+      <div>
+        <div style="font-size: 1.2rem; font-weight: 800; color: #FFFFFF; margin-bottom: 0.5rem;">LibraryDesk</div>
+        <p style="font-size: 0.86rem; color: #98A2B3; line-height: 1.6; max-width: 380px;">
+          Smart College Library Management System unifying per-copy QR tracking, borrowing and fine workflows, FIFO reservations, student notifications, analytics, and digital PDF resources.
+        </p>
+      </div>
+      <div>
+        <div style="font-weight: 700; color: #FFFFFF; margin-bottom: 0.65rem;">Navigation</div>
+        <div style="display: flex; flex-direction: column; gap: 0.45rem;">
+          <a href="{{ url_for('home.index') }}">Home Page</a>
+          <a href="{{ url_for('overview.index') }}">System Overview &amp; Workflows</a>
+          <a href="{{ url_for('auth.login') }}">Staff &amp; Student Login</a>
+          <a href="{{ url_for('auth.student_register') }}">New Student Registration</a>
+        </div>
+      </div>
+      <div>
+        <div style="font-weight: 700; color: #FFFFFF; margin-bottom: 0.65rem;">Quick Access</div>
+        <div style="display: flex; flex-direction: column; gap: 0.45rem;">
+          <a href="{{ url_for('qr.scan') }}">QR Code Scanner</a>
+          <a href="{{ url_for('digital_library.index') }}">Digital PDF Library</a>
+          <a href="{{ url_for('health_check') }}">System Health Endpoint</a>
+        </div>
+      </div>
+    </div>
+    <div style="max-width: 1240px; margin: 1.5rem auto 0; text-align: center; font-size: 0.8rem; color: #98A2B3;">
+      LibraryDesk &bull; College Library Management System &bull; Discover. Read. Grow.
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/ui.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/home.js') }}"></script>
+</body>
+</html>

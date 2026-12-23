@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+
+{% block title %}QR Code Inventory{% endblock %}
+{% block page_title %}QR Code Copy Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-title">
+    <h1>Physical Book Copies &amp; QR Codes</h1>
+    <span class="page-header-subtitle">Each physical copy has a unique copy ID and cryptographic QR token</span>
+  </div>
+  <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+    <a href="{{ url_for('qr.scan') }}" class="btn btn-primary">Open QR Scanner</a>
+    <a href="{{ url_for('qr.printable_labels', department=department) }}" class="btn btn-dark">Print Label Sheet</a>
+    <form action="{{ url_for('qr.bulk_generate') }}" method="POST" style="margin: 0;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-secondary">Generate Missing QRs</button>
+    </form>
+  </div>
+</div>
+
+<form method="GET" action="{{ url_for('qr.manage') }}" class="filter-bar">
+  <div class="filter-input-wrapper">
+    <input type="text" name="search" class="form-control" value="{{ search }}" placeholder="Search by copy ID, QR token, book title, or ISBN...">
+  </div>
+  <div style="min-width: 150px;">
+    <select name="department" class="form-select">
+      <option value="">All Departments</option>
+      {% for dept in departments %}
+      <option value="{{ dept }}" {{ 'selected' if department == dept else '' }}>{{ dept }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div style="min-width: 150px;">
+    <select name="status" class="form-select">
+      <option value="">All Statuses</option>
+      {% for st in ['AVAILABLE', 'ISSUED', 'LOST', 'DAMAGED'] %}
+      <option value="{{ st }}" {{ 'selected' if status == st else '' }}>{{ st }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-dark btn-sm">Filter</button>
+  {% if search or department or status %}
+  <a href="{{ url_for('qr.manage') }}" class="btn btn-secondary btn-sm">Reset</a>
+  {% endif %}
+</form>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Physical Copies ({{ total }})</span>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    {% if copies %}
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Copy ID</th>
+            <th>Book Title &amp; Shelf</th>
+            <th>Dept</th>
+            <th>Status</th>
+            <th>QR Token</th>
+            <th style="text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in copies %}
+          <tr>
+            <td><strong><code>{{ c.copy_code }}</code></strong></td>
+            <td>
+              <strong>{{ c.title }}</strong><br>
+              <small style="color: var(--text-muted);">{{ c.author }} &bull; Shelf: {{ c.shelf_location }}</small>
+            </td>
+            <td><span class="badge badge-primary">{{ c.department or 'General' }}</span></td>
+            <td>
+              {% if c.status == 'AVAILABLE' %}
+              <span class="badge badge-success">AVAILABLE</span>
+              {% elif c.status == 'ISSUED' %}
+              <span class="badge badge-warning">ISSUED{% if c.borrower_code %} ({{ c.borrower_code }}){% endif %}</span>
+              {% else %}
+              <span class="badge badge-danger">{{ c.status }}</span>
+              {% endif %}
+            </td>
+            <td><code style="font-size: 0.78rem;">{{ c.qr_token }}</code></td>
+            <td style="text-align: right;">
+              <div style="display: inline-flex; gap: 0.4rem;">
+                <a href="{{ url_for('qr.view_copy', token=c.qr_token) }}" class="btn btn-sm btn-outline-primary">Inspect</a>
+                <a href="{{ url_for('qr.book_copies', book_id=c.book_id) }}" class="btn btn-sm btn-secondary">All Copies</a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include 'components/pagination.html' %}
+    {% else %}
+    <div class="empty-state">
+      <p class="empty-state-title">No Physical Copies Found</p>
+      <p class="empty-state-desc">Click "Generate Missing QRs" to synchronize physical copies for all catalogue titles.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

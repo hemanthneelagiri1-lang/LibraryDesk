@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+
+{% block title %}Digital Library{% endblock %}
+{% block page_title %}Digital Library &amp; PDF Learning Resources{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-title">
+    <h1>Digital Library (PDF Resources)</h1>
+    <span class="page-header-subtitle">Browse, view, and download approved lecture notes, lab manuals &amp; textbooks</span>
+  </div>
+  {% if is_staff %}
+  <a href="{{ url_for('digital_library.manage') }}" class="btn btn-primary">Manage &amp; Upload PDFs</a>
+  {% endif %}
+</div>
+
+<form method="GET" action="{{ url_for('digital_library.index') }}" class="filter-bar">
+  <div class="filter-input-wrapper">
+    <input type="text" name="search" class="form-control" value="{{ search }}" placeholder="Search by title, subject, or keywords...">
+  </div>
+  <div style="min-width: 140px;">
+    <select name="department" class="form-select">
+      <option value="">All Departments</option>
+      {% for dept in departments %}
+      <option value="{{ dept }}" {{ 'selected' if department == dept else '' }}>{{ dept }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div style="min-width: 160px;">
+    <select name="category" class="form-select">
+      <option value="">All Categories</option>
+      {% for cat in categories %}
+      <option value="{{ cat }}" {{ 'selected' if category == cat else '' }}>{{ cat }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div style="min-width: 120px;">
+    <select name="semester" class="form-select">
+      <option value="">All Semesters</option>
+      {% for sem in semesters %}
+      <option value="{{ sem }}" {{ 'selected' if semester == sem else '' }}>{{ sem }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-dark btn-sm">Filter</button>
+  {% if search or department or category or semester %}
+  <a href="{{ url_for('digital_library.index') }}" class="btn btn-secondary btn-sm">Reset</a>
+  {% endif %}
+</form>
+
+<div class="card" style="padding: 1.5rem;">
+  <h2 style="font-size: 1.1rem; margin-bottom: 1rem;">Approved PDF Resources ({{ total }})</h2>
+  {% if resources %}
+  <div class="catalogue-grid">
+    {% for res in resources %}
+    <div class="book-card">
+      <div>
+        <div style="display: flex; gap: 0.35rem; flex-wrap: wrap; margin-bottom: 0.5rem;">
+          <span class="badge badge-primary">{{ res.department }}</span>
+          <span class="badge badge-secondary">{{ res.category }}</span>
+          {% if res.semester %}<span class="badge badge-success">{{ res.semester }}</span>{% endif %}
+        </div>
+        <h3 style="font-size: 1rem; margin: 0 0 0.25rem;">{{ res.title }}</h3>
+        <div style="font-size: 0.82rem; font-weight: 600; color: var(--looop-dark); margin-bottom: 0.4rem;">{{ res.subject }}</div>
+        <p style="font-size: 0.82rem; color: var(--looop-muted); margin: 0 0 0.65rem;">{{ res.description or 'Official department PDF study resource.' }}</p>
+        <div style="font-size: 0.75rem; color: var(--looop-muted);">
+          Size: <strong>{{ res.file_size_label }}</strong> &bull; Uploaded: {{ res.created_at | format_date }}
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--border-light);">
+        <a href="{{ url_for('digital_library.view_pdf', resource_id=res.id) }}" target="_blank" class="btn btn-sm btn-primary" style="flex: 1;">View PDF</a>
+        <a href="{{ url_for('digital_library.download_pdf', resource_id=res.id) }}" class="btn btn-sm btn-secondary" style="flex: 1;">Download</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% include 'components/pagination.html' %}
+  {% else %}
+  <div class="empty-state">
+    <p class="empty-state-title">No Digital Resources Found</p>
+    <p class="empty-state-desc">Approved PDF study materials uploaded by staff will appear here.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

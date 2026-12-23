@@ -1,5 +1,6 @@
 import os
 import logging
+import secrets
 from database.connection import get_db_connection
 from config import Config
 
@@ -191,6 +192,213 @@ def run_migrations(config_class=None):
                 cursor.execute("ALTER TABLE books ADD INDEX idx_books_dept_active (department, is_active)")
             conn.commit()
             record_applied(v5, "Add composite indexes for loan status/due_date and book department/is_active")
+
+        # Migration 006: Physical book_copies table, loans.copy_id, and safe copy backfill
+        v6 = "006_book_copies_qr"
+        if not is_applied(v6):
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS book_copies (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    book_id INT NOT NULL,
+                    copy_code VARCHAR(50) NOT NULL UNIQUE,
+                    qr_token VARCHAR(64) NOT NULL UNIQUE,
+                    status ENUM('AVAILABLE', 'ISSUED', 'LOST', 'DAMAGED') NOT NULL DEFAULT 'AVAILABLE',
+                    condition_notes VARCHAR(255) NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_copies_book FOREIGN KEY (book_id) REFERENCES books(id) ON UPDATE CASCADE ON DELETE CASCADE,
+                    INDEX idx_copies_book_status (book_id, status),
+                    INDEX idx_copies_token (qr_token)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+                """
+            )
+            if not _column_exists(cursor, db_name, "loans", "copy_id"):
+                cursor.execute("ALTER TABLE loans ADD COLUMN copy_id INT NULL AFTER book_id")
+                cursor.execute(
+                    "ALTER TABLE loans ADD CONSTRAINT fk_loans_copy FOREIGN KEY (copy_id) REFERENCES book_copies(id) ON UPDATE CASCADE ON DELETE SET NULL"
+                )
+                cursor.execute("ALTER TABLE loans ADD INDEX idx_loans_copy (copy_id)")
+
+            # Safely backfill missing physical copies for existing books without duplicating
+            cursor.execute("SELECT id, total_copies, available_copies FROM books ORDER BY id ASC")
+            all_books = cursor.fetchall()
+            for b in all_books:
+                b_id = b["id"]
+                total_c = max(0, int(b["total_copies"] or 0))
+                cursor.execute("SELECT id, status FROM book_copies WHERE book_id = %s ORDER BY id ASC", (b_id,))
+                existing_copies = cursor.fetchall()
+                existing_count = len(existing_copies)
+
+                cursor.execute(
+                    "SELECT id FROM loans WHERE book_id = %s AND status = 'ACTIVE' AND copy_id IS NULL ORDER BY id ASC",
+                    (b_id,),
+                )
+                unlinked_active_loans = cursor.fetchall()
+
+                cursor.execute(
+                    "SELECT COUNT(*) AS cnt FROM loans WHERE book_id = %s AND status = 'ACTIVE'",
+                    (b_id,),
+                )
+                total_active_loans = int(cursor.fetchone()["cnt"] or 0)
+                already_issued = sum(1 for c in existing_copies if c["status"] == "ISSUED")
+                needed_issued = max(0, total_active_loans - already_issued)
+
+                new_issued_ids = []
+                for idx in range(existing_count + 1, total_c + 1):
+                    c_code = f"LD-B{b_id:05d}-C{idx:03d}"
+                    token = secrets.token_urlsafe(16)
+                    c_status = "ISSUED" if len(new_issued_ids) < needed_issued else "AVAILABLE"
+                    cursor.execute(
+                        """
+                        INSERT INTO book_copies (book_id, copy_code, qr_token, status)
+                        VALUES (%s, %s, %s, %s)
+                        """,
+                        (b_id, c_code, token, c_status),
+                    )
+                    if c_status == "ISSUED":
+                        new_issued_ids.append(cursor.lastrowid)
+
+                # Link unlinked active loans to issued copies
+                for loan_row, copy_id in zip(unlinked_active_loans, new_issued_ids):
+                    cursor.execute("UPDATE loans SET copy_id = %s WHERE id = %s", (copy_id, loan_row["id"]))
+
+            conn.commit()
+            record_applied(v6, "Create book_copies table, loans.copy_id, and backfill physical copies safely")
+
+        # Migration 007: Student Notification Centre table
+        v7 = "007_student_notifications"
+        if not is_applied(v7):
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS notifications (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    student_id INT NOT NULL,
+                    category VARCHAR(40) NOT NULL,
+                    title VARCHAR(180) NOT NULL,
+                    message TEXT NOT NULL,
+                    link_url VARCHAR(255) NULL,
+                    is_read TINYINT(1) NOT NULL DEFAULT 0,
+                    dedup_key VARCHAR(120) NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_notif_student FOREIGN KEY (student_id) REFERENCES students(id) ON UPDATE CASCADE ON DELETE CASCADE,
+                    INDEX idx_notif_student_read (student_id, is_read, created_at),
+                    UNIQUE INDEX uq_notif_student_dedup (student_id, dedup_key)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+                """
+            )
+            conn.commit()
+            record_applied(v7, "Create student notifications table")
+
+        # Migration 008: Email Notification Preferences & Delivery Logs
+        v8 = "008_email_notifications_and_prefs"
+        if not is_applied(v8):
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS notification_preferences (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    category VARCHAR(40) NOT NULL UNIQUE,
+                    label VARCHAR(120) NOT NULL,
+                    description VARCHAR(255) NOT NULL,
+                    is_enabled TINYINT(1) NOT NULL DEFAULT 1,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+                """
+            )
+            default_prefs = [
+                ("ISSUE", "Book Issued", "Confirmation when a book is issued to a student"),
+                ("DUE_SOON", "Upcoming Due Date", "Reminder 2 days before a borrowed book is due"),
+                ("OVERDUE", "Overdue Book Alert", "Alert when a borrowed book passes its due date"),
+                ("FINE", "Fine Assessment & Payment", "Notices for accrued fines and payment receipts"),
+                ("RESERVATION", "Reservation Updates", "Confirmation, pickup availability, and expiry warnings"),
+                ("RETURN", "Book Returned", "Confirmation when a borrowed book is returned"),
+                ("ANNOUNCEMENT", "Library Announcements", "Important institutional notices from library staff"),
+            ]
+            for cat, lbl, desc in default_prefs:
+                cursor.execute(
+                    """
+                    INSERT IGNORE INTO notification_preferences (category, label, description, is_enabled)
+                    VALUES (%s, %s, %s, 1)
+                    """,
+                    (cat, lbl, desc),
+                )
+
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS email_logs (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    recipient_email VARCHAR(150) NOT NULL,
+                    student_id INT NULL,
+                    category VARCHAR(40) NOT NULL,
+                    subject VARCHAR(255) NOT NULL,
+                    status ENUM('SENT', 'SKIPPED', 'FAILED') NOT NULL,
+                    error_message TEXT NULL,
+                    dedup_key VARCHAR(120) NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_email_student FOREIGN KEY (student_id) REFERENCES students(id) ON UPDATE CASCADE ON DELETE SET NULL,
+                    INDEX idx_email_logs_cat_date (category, created_at),
+                    UNIQUE INDEX uq_email_dedup (recipient_email, dedup_key)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+                """
+            )
+            conn.commit()
+            record_applied(v8, "Create notification_preferences and email_logs tables")
+
+        # Migration 009: Digital Library PDF Resources
+        v9 = "009_digital_resources"
+        if not is_applied(v9):
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS digital_resources (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    title VARCHAR(255) NOT NULL,
+                    description TEXT NULL,
+                    department VARCHAR(50) NOT NULL,
+                    subject VARCHAR(120) NOT NULL,
+                    category VARCHAR(100) NOT NULL,
+                    semester VARCHAR(30) NULL,
+                    stored_filename VARCHAR(255) NOT NULL UNIQUE,
+                    original_filename VARCHAR(255) NOT NULL,
+                    file_size_bytes BIGINT NOT NULL DEFAULT 0,
+                    is_active TINYINT(1) NOT NULL DEFAULT 1,
+                    uploaded_by INT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_digres_uploader FOREIGN KEY (uploaded_by) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL,
+                    INDEX idx_digres_dept_active (department, is_active),
+                    INDEX idx_digres_cat (category)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+                """
+            )
+            conn.commit()
+            record_applied(v9, "Create digital_resources table for PDF learning materials")
+
+        # Migration 010: Admin Activity Logs
+        v10 = "010_admin_activity_logs"
+        if not is_applied(v10):
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS admin_activity_logs (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    actor_user_id INT NULL,
+                    actor_username VARCHAR(80) NOT NULL,
+                    actor_role VARCHAR(50) NOT NULL,
+                    action VARCHAR(80) NOT NULL,
+                    target_type VARCHAR(60) NULL,
+                    target_id VARCHAR(60) NULL,
+                    summary VARCHAR(255) NOT NULL,
+                    metadata_json TEXT NULL,
+                    ip_address VARCHAR(64) NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_actlog_user FOREIGN KEY (actor_user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL,
+                    INDEX idx_actlog_action_date (action, created_at),
+                    INDEX idx_actlog_actor_date (actor_user_id, created_at),
+                    INDEX idx_actlog_created (created_at)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+                """
+            )
+            conn.commit()
+            record_applied(v10, "Create immutable admin_activity_logs table")
 
         return applied
     except Exception as e:

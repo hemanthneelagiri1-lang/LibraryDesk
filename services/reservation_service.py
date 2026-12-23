@@ -213,6 +213,19 @@ class ReservationService:
                 )
                 res_id = cursor.lastrowid
                 conn.commit()
+                try:
+                    from services.email_service import EmailService
+                    EmailService.notify_student_event(
+                        student_id=student_id,
+                        category="RESERVATION",
+                        title="Book Reserved — Ready for Pickup",
+                        message=f"'{book['title']}' is held for you! Please collect it within {hours} hours before your reservation expires.",
+                        link_url="/student/reservations",
+                        dedup_key=f"res_confirm_{res_id}",
+                        config_class=config_class,
+                    )
+                except Exception:
+                    pass
                 return True, {
                     "reservation_id": res_id,
                     "status": "READY_FOR_PICKUP",
@@ -230,6 +243,19 @@ class ReservationService:
                 res_id = cursor.lastrowid
                 queue_pos = queued_count + 1
                 conn.commit()
+                try:
+                    from services.email_service import EmailService
+                    EmailService.notify_student_event(
+                        student_id=student_id,
+                        category="RESERVATION",
+                        title="Joined Reservation Waitlist",
+                        message=f"You are #{queue_pos} in the FIFO waitlist for '{book['title']}'. We will notify you as soon as a copy is available.",
+                        link_url="/student/reservations",
+                        dedup_key=f"res_confirm_{res_id}",
+                        config_class=config_class,
+                    )
+                except Exception:
+                    pass
                 return True, {
                     "reservation_id": res_id,
                     "status": "QUEUED",
@@ -272,6 +298,14 @@ class ReservationService:
                 (reservation_id,),
             )
 
+            promoted_sid = None
+            promoted_rid = None
+            book_title = ""
+            cursor.execute("SELECT title FROM books WHERE id = %s", (book_id,))
+            b_row = cursor.fetchone()
+            if b_row:
+                book_title = b_row["title"]
+
             if prev_status == "READY_FOR_PICKUP":
                 cursor.execute(
                     "SELECT id FROM books WHERE id = %s FOR UPDATE",
@@ -280,7 +314,7 @@ class ReservationService:
                 cursor.fetchone()
                 cursor.execute(
                     """
-                    SELECT id FROM reservations
+                    SELECT id, student_id FROM reservations
                     WHERE book_id = %s AND status = 'QUEUED'
                     ORDER BY reserved_at ASC, id ASC
                     LIMIT 1
@@ -290,6 +324,8 @@ class ReservationService:
                 )
                 next_q = cursor.fetchone()
                 if next_q:
+                    promoted_sid = next_q["student_id"]
+                    promoted_rid = next_q["id"]
                     cursor.execute(
                         """
                         UPDATE reservations
@@ -311,6 +347,29 @@ class ReservationService:
                     )
 
             conn.commit()
+            try:
+                from services.email_service import EmailService
+                EmailService.notify_student_event(
+                    student_id=res["student_id"],
+                    category="RESERVATION",
+                    title="Reservation Cancelled",
+                    message=f"Your reservation for '{book_title}' has been cancelled.",
+                    link_url="/student/reservations",
+                    dedup_key=f"res_cancel_{reservation_id}",
+                    config_class=config_class,
+                )
+                if promoted_sid:
+                    EmailService.notify_student_event(
+                        student_id=promoted_sid,
+                        category="RESERVATION",
+                        title="Reserved Book Ready for Pickup",
+                        message=f"A copy of '{book_title}' is now ready for pickup within {hours} hours.",
+                        link_url="/student/reservations",
+                        dedup_key=f"res_ready_{promoted_rid}",
+                        config_class=config_class,
+                    )
+            except Exception:
+                pass
             return True, "Reservation cancelled successfully."
 
     @staticmethod

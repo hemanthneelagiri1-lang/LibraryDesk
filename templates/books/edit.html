@@ -17,7 +17,7 @@
     <span class="card-title">Modify Book Information</span>
   </div>
   <div class="card-body">
-    <form action="{{ url_for('books.edit', book_id=book.id) }}" method="POST">
+    <form action="{{ url_for('books.edit', book_id=book.id) }}" method="POST" enctype="multipart/form-data">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
       <div class="form-grid-2">
@@ -69,6 +69,22 @@
         <div class="form-group">
           <label class="form-label" for="shelf_location">Shelf / Bay Location <span class="required">*</span></label>
           <input type="text" id="shelf_location" name="shelf_location" class="form-control" value="{{ book.shelf_location }}" required>
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label class="form-label" for="department">Engineering Department</label>
+          <select id="department" name="department" class="form-select">
+            <option value="">General / Unassigned</option>
+            {% for dept in departments %}
+              <option value="{{ dept }}" {{ 'selected' if book.department == dept else '' }}>{{ dept }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="cover_image">Update Cover Image (Optional — PNG/JPG/WEBP)</label>
+          <input type="file" id="cover_image" name="cover_image" class="form-control" accept=".png,.jpg,.jpeg,.webp">
         </div>
       </div>
 

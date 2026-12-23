@@ -1,0 +1,778 @@
+/* ============================================================================
+   LibraryDesk — LOOOP-Inspired Animated Project Overview & Architecture CSS
+   Strict Palette: #064734, #0FAF83, #087653, #E9FBF3, #FFFFFF, #F7F9FC, #101828, #667085
+   ============================================================================ */
+
+.ov-page {
+    background-color: #F7F9FC;
+    color: #101828;
+    min-height: 100vh;
+}
+
+/* Clean Top Showcase Navbar */
+.ov-navbar {
+    position: sticky;
+    top: 0;
+    z-index: 200;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid #EAECF0;
+}
+
+.ov-nav-inner {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 0.85rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.ov-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    font-weight: 800;
+    font-size: 1.15rem;
+    color: #064734;
+}
+
+.ov-brand-badge {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: #0FAF83;
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ov-nav-links {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+}
+
+.ov-nav-links a {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #667085;
+}
+
+.ov-nav-links a:hover {
+    color: #064734;
+}
+
+.ov-nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+/* Container & Section Rhythm */
+.ov-container {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem;
+}
+
+.ov-section {
+    padding: 3rem 0;
+}
+
+.ov-section-header {
+    text-align: center;
+    max-width: 780px;
+    margin: 0 auto 2.25rem;
+}
+
+.ov-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.9rem;
+    border-radius: 999px;
+    background: #E9FBF3;
+    color: #064734;
+    border: 1px solid rgba(15, 175, 131, 0.28);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 0.85rem;
+}
+
+.ov-eyebrow-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #0FAF83;
+}
+
+.ov-section-header h2 {
+    font-size: 2rem;
+    color: #101828;
+    margin-bottom: 0.6rem;
+}
+
+.ov-section-header p {
+    font-size: 1rem;
+    color: #667085;
+}
+
+/* Hero Banner */
+.ov-hero {
+    background: radial-gradient(circle at top right, rgba(15, 175, 131, 0.26), transparent 55%),
+                linear-gradient(145deg, #064734 0%, #053527 100%);
+    color: #FFFFFF;
+    padding: 4rem 1.5rem 3.5rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ov-hero-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.ov-hero h1 {
+    color: #FFFFFF;
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 800;
+    margin: 0.5rem auto 1rem;
+    max-width: 860px;
+    line-height: 1.15;
+}
+
+.ov-hero-sub {
+    color: #D1FAE5;
+    font-size: 1.05rem;
+    max-width: 720px;
+    margin: 0 auto 2rem;
+}
+
+.ov-hero-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+    max-width: 880px;
+    margin: 2.25rem auto 0;
+}
+
+.ov-hero-stat {
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(233, 251, 243, 0.18);
+    border-radius: 14px;
+    padding: 1rem 1.1rem;
+    backdrop-filter: blur(6px);
+}
+
+.ov-hero-stat-val {
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: #E9FBF3;
+    line-height: 1.1;
+}
+
+.ov-hero-stat-lbl {
+    font-size: 0.78rem;
+    color: #A7F3D0;
+    margin-top: 0.3rem;
+}
+
+/* ============================================================================
+   1. Interactive 14-Node Animated System Map
+   ============================================================================ */
+.ov-map-shell {
+    display: grid;
+    grid-template-columns: 1.65fr 1fr;
+    gap: 1.5rem;
+    align-items: stretch;
+}
+
+.ov-canvas-card {
+    background: #FFFFFF;
+    border: 1px solid #EAECF0;
+    border-radius: 20px;
+    padding: 1.25rem;
+    box-shadow: 0 6px 20px rgba(16, 24, 40, 0.05);
+    display: flex;
+    flex-direction: column;
+}
+
+.ov-canvas-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 0.85rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid #EAECF0;
+}
+
+.ov-diagram-stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1120 / 700;
+    background: radial-gradient(circle at center, #E9FBF3 0%, #F7F9FC 72%);
+    border-radius: 16px;
+    border: 1px solid #EAECF0;
+    overflow: hidden;
+}
+
+.ov-diagram-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.ov-edge-base {
+    fill: none;
+    stroke: #CBD5E1;
+    stroke-width: 2;
+    opacity: 0.75;
+    transition: stroke 0.25s ease, opacity 0.25s ease, stroke-width 0.25s ease;
+}
+
+.ov-edge-flow {
+    fill: none;
+    stroke: #0FAF83;
+    stroke-width: 2.2;
+    stroke-dasharray: 8 10;
+    opacity: 0.55;
+    animation: ovDashFlow 1.8s linear infinite;
+    transition: opacity 0.25s ease, stroke-width 0.25s ease, stroke 0.25s ease;
+}
+
+.ov-edge-flow.is-dimmed,
+.ov-edge-base.is-dimmed {
+    opacity: 0.14;
+}
+
+.ov-edge-flow.is-highlighted {
+    stroke: #064734;
+    stroke-width: 3.2;
+    opacity: 1;
+}
+
+.ov-edge-base.is-highlighted {
+    stroke: #0FAF83;
+    stroke-width: 2.8;
+    opacity: 0.95;
+}
+
+.ov-particle {
+    fill: #0FAF83;
+    stroke: #FFFFFF;
+    stroke-width: 1.5;
+    transition: opacity 0.2s ease;
+}
+
+.ov-particle.is-dimmed {
+    opacity: 0.1;
+}
+
+.ov-particle.is-highlighted {
+    fill: #064734;
+    r: 5.5;
+}
+
+@keyframes ovDashFlow {
+    to {
+        stroke-dashoffset: -36;
+    }
+}
+
+.ov-node-btn {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: #FFFFFF;
+    border: 1.5px solid #D0D5DD;
+    border-radius: 12px;
+    padding: 0.45rem 0.65rem;
+    min-width: 122px;
+    max-width: 148px;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(16, 24, 40, 0.06);
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, opacity 0.2s ease;
+    font-family: inherit;
+    z-index: 2;
+}
+
+.ov-node-btn:hover {
+    transform: translate(-50%, -54%);
+    border-color: #0FAF83;
+    box-shadow: 0 8px 18px rgba(15, 175, 131, 0.18);
+}
+
+.ov-node-btn.is-core {
+    background: #064734;
+    border-color: #0FAF83;
+    color: #FFFFFF;
+    min-width: 158px;
+    padding: 0.72rem 0.9rem;
+    box-shadow: 0 10px 26px rgba(6, 71, 52, 0.28);
+}
+
+.ov-node-btn.is-core .ov-node-title { color: #FFFFFF; }
+.ov-node-btn.is-core .ov-node-tag { color: #A7F3D0; }
+
+.ov-node-btn.is-selected {
+    background: #E9FBF3;
+    border-color: #064734;
+    border-width: 2px;
+    box-shadow: 0 0 0 4px rgba(15, 175, 131, 0.22);
+}
+
+.ov-node-btn.is-core.is-selected {
+    background: #087653;
+    border-color: #E9FBF3;
+}
+
+.ov-node-btn.is-connected {
+    border-color: #0FAF83;
+    background: #FFFFFF;
+}
+
+.ov-node-btn.is-dimmed {
+    opacity: 0.42;
+}
+
+.ov-node-title {
+    display: block;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #101828;
+    line-height: 1.25;
+}
+
+.ov-node-tag {
+    display: block;
+    font-size: 0.64rem;
+    color: #667085;
+    margin-top: 0.12rem;
+}
+
+/* Mobile fallback node grid */
+.ov-mobile-node-grid {
+    display: none;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.65rem;
+}
+
+.ov-mobile-node-card {
+    background: #F7F9FC;
+    border: 1.5px solid #E4E7EC;
+    border-radius: 12px;
+    padding: 0.75rem;
+    text-align: left;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s ease;
+}
+
+.ov-mobile-node-card.is-selected {
+    background: #E9FBF3;
+    border-color: #064734;
+}
+
+/* Inspector Panel */
+.ov-inspector {
+    background: #FFFFFF;
+    border: 1px solid #EAECF0;
+    border-radius: 20px;
+    padding: 1.5rem;
+    box-shadow: 0 6px 20px rgba(16, 24, 40, 0.05);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.ov-chip-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 0.5rem;
+}
+
+.ov-chip-btn {
+    border: 1px solid rgba(15, 175, 131, 0.3);
+    background: #E9FBF3;
+    color: #064734;
+    border-radius: 999px;
+    padding: 0.28rem 0.65rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.18s ease;
+}
+
+.ov-chip-btn:hover {
+    background: #0FAF83;
+    color: #FFFFFF;
+}
+
+/* ============================================================================
+   2. Animated Step-by-Step Workflows
+   ============================================================================ */
+.ov-workflow-card {
+    background: #FFFFFF;
+    border: 1px solid #EAECF0;
+    border-radius: 20px;
+    padding: 1.75rem;
+    box-shadow: 0 6px 20px rgba(16, 24, 40, 0.05);
+}
+
+.ov-wf-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.ov-wf-tabs {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.ov-wf-tab {
+    border: 1px solid #D0D5DD;
+    background: #F7F9FC;
+    color: #101828;
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 0.85rem;
+    padding: 0.55rem 0.95rem;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.ov-wf-tab.active {
+    background: #064734;
+    color: #FFFFFF;
+    border-color: #064734;
+}
+
+.ov-wf-controls {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.ov-wf-track-wrap {
+    position: relative;
+    background: #F7F9FC;
+    border: 1px solid #EAECF0;
+    border-radius: 16px;
+    padding: 1.75rem 1.25rem;
+    margin-bottom: 1.25rem;
+}
+
+.ov-wf-progress-track {
+    position: relative;
+    height: 6px;
+    background: #E4E7EC;
+    border-radius: 999px;
+    margin: 0 1.5rem 1.5rem;
+    overflow: hidden;
+}
+
+.ov-wf-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #064734, #0FAF83);
+    border-radius: 999px;
+    transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ov-wf-steps-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 0.85rem;
+}
+
+.ov-wf-step {
+    background: #FFFFFF;
+    border: 1.5px solid #E4E7EC;
+    border-radius: 14px;
+    padding: 0.9rem 0.85rem;
+    text-align: left;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.25s ease;
+    position: relative;
+}
+
+.ov-wf-step:hover {
+    border-color: #0FAF83;
+    transform: translateY(-2px);
+}
+
+.ov-wf-step.is-done {
+    border-color: #0FAF83;
+    background: #FFFFFF;
+}
+
+.ov-wf-step.is-active {
+    border-color: #064734;
+    background: #E9FBF3;
+    box-shadow: 0 0 0 4px rgba(15, 175, 131, 0.2);
+    transform: translateY(-3px);
+}
+
+.ov-wf-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #F2F4F7;
+    color: #101828;
+    font-weight: 800;
+    font-size: 0.78rem;
+    margin-bottom: 0.5rem;
+    transition: all 0.2s ease;
+}
+
+.ov-wf-step.is-done .ov-wf-num {
+    background: #0FAF83;
+    color: #FFFFFF;
+}
+
+.ov-wf-step.is-active .ov-wf-num {
+    background: #064734;
+    color: #FFFFFF;
+}
+
+.ov-wf-step-title {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #101828;
+    line-height: 1.3;
+}
+
+.ov-wf-narration {
+    background: #E9FBF3;
+    border: 1px solid rgba(15, 175, 131, 0.35);
+    border-radius: 14px;
+    padding: 1.1rem 1.25rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+/* ============================================================================
+   3. Animated Layered Architecture Diagram
+   ============================================================================ */
+.ov-arch-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.25rem;
+    align-items: stretch;
+    position: relative;
+}
+
+.ov-arch-layer {
+    background: #FFFFFF;
+    border: 1.5px solid #EAECF0;
+    border-radius: 18px;
+    padding: 1.25rem;
+    box-shadow: 0 4px 14px rgba(16, 24, 40, 0.04);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    position: relative;
+    transition: all 0.22s ease;
+}
+
+.ov-arch-layer:hover {
+    border-color: #0FAF83;
+    box-shadow: 0 10px 24px rgba(6, 71, 52, 0.09);
+}
+
+.ov-arch-layer-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 0.65rem;
+    border-bottom: 1px solid #EAECF0;
+}
+
+.ov-arch-item {
+    background: #F7F9FC;
+    border: 1px solid #E4E7EC;
+    border-radius: 10px;
+    padding: 0.6rem 0.75rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #101828;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.ov-arch-item:hover,
+.ov-arch-item.active {
+    background: #E9FBF3;
+    border-color: #0FAF83;
+    color: #064734;
+}
+
+.ov-arch-connector {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 1rem 0 0;
+}
+
+/* ============================================================================
+   4. Detailed 12-Part Project Documentation & Expandable Cards
+   ============================================================================ */
+.ov-doc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 1.15rem;
+}
+
+.ov-doc-details {
+    background: #FFFFFF;
+    border: 1px solid #EAECF0;
+    border-radius: 16px;
+    padding: 1.15rem 1.35rem;
+    box-shadow: 0 2px 8px rgba(16, 24, 40, 0.04);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ov-doc-details[open] {
+    border-color: #0FAF83;
+    box-shadow: 0 8px 20px rgba(6, 71, 52, 0.08);
+}
+
+.ov-doc-details summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 700;
+    font-size: 1rem;
+    color: #101828;
+}
+
+.ov-doc-details summary::-webkit-details-marker {
+    display: none;
+}
+
+.ov-doc-chevron {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #E9FBF3;
+    color: #064734;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s ease;
+    flex-shrink: 0;
+}
+
+.ov-doc-details[open] .ov-doc-chevron {
+    transform: rotate(180deg);
+    background: #0FAF83;
+    color: #FFFFFF;
+}
+
+.ov-doc-body {
+    margin-top: 0.85rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid #EAECF0;
+    font-size: 0.88rem;
+    color: #475467;
+    line-height: 1.65;
+}
+
+/* Scroll Reveal */
+.reveal-on-scroll {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-on-scroll.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Progress Bar Component */
+.ld-progress-wrap {
+    width: 100%;
+    height: 8px;
+    background: #EAECF0;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 0.5rem;
+}
+
+.ld-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #064734, #0FAF83);
+    border-radius: 999px;
+    transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1080px) {
+    .ov-map-shell {
+        grid-template-columns: 1fr;
+    }
+    .ov-arch-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 860px) {
+    .ov-diagram-stage {
+        display: none;
+    }
+    .ov-mobile-node-grid {
+        display: grid;
+    }
+}
+
+@media (max-width: 640px) {
+    .ov-arch-grid {
+        grid-template-columns: 1fr;
+    }
+    .ov-doc-grid {
+        grid-template-columns: 1fr;
+    }
+    .ov-nav-links {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ov-edge-flow {
+        animation: none !important;
+    }
+    .reveal-on-scroll {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+    }
+}

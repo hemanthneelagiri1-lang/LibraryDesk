@@ -1,0 +1,150 @@
+/* ============================================================================
+   LibraryDesk — Lightweight SaaS Animations & Interactive Effects
+   Respects prefers-reduced-motion for accessibility and low-end devices.
+   ============================================================================ */
+
+@keyframes pageFadeSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes cardStaggerIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.99);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes dropdownSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes badgeSoftPulse {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(15, 175, 131, 0.45);
+    }
+    50% {
+        box-shadow: 0 0 0 5px rgba(15, 175, 131, 0);
+    }
+}
+
+@keyframes spinSmooth {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Smooth page content entrance */
+.content-area {
+    animation: pageFadeSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Staggered card entrances */
+.stats-grid .card,
+.catalogue-grid .book-card {
+    animation: cardStaggerIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.stats-grid .card:nth-child(2),
+.catalogue-grid .book-card:nth-child(2) { animation-delay: 0.03s; }
+.stats-grid .card:nth-child(3),
+.catalogue-grid .book-card:nth-child(3) { animation-delay: 0.06s; }
+.stats-grid .card:nth-child(4),
+.catalogue-grid .book-card:nth-child(4) { animation-delay: 0.09s; }
+.stats-grid .card:nth-child(n+5),
+.catalogue-grid .book-card:nth-child(n+5) { animation-delay: 0.12s; }
+
+/* Book cover subtle hover zoom */
+.book-card-cover {
+    transition: transform 0.25s ease;
+}
+
+.book-card:hover .book-card-cover {
+    transform: scale(1.045);
+}
+
+/* Button press feedback & loading spinner */
+.btn:active:not(:disabled) {
+    transform: scale(0.98);
+}
+
+.btn-spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    border-top-color: #FFFFFF;
+    border-radius: 50%;
+    animation: spinSmooth 0.65s linear infinite;
+}
+
+/* Sidebar link micro-interaction */
+.sidebar-nav-link {
+    transition: background-color 0.2s ease, color 0.2s ease, transform 0.18s ease;
+}
+
+.sidebar-nav-link:hover {
+    transform: translateX(3px);
+}
+
+/* Notification bell badge pulse & dropdown animation */
+.notif-badge-pill {
+    animation: badgeSoftPulse 2.4s ease-in-out infinite;
+}
+
+.notif-dropdown-panel {
+    animation: dropdownSlideIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Availability pill transition */
+.badge {
+    transition: transform 0.15s ease, background-color 0.2s ease;
+}
+
+/* Toast notifications */
+.toast-stack {
+    position: fixed;
+    bottom: 1.25rem;
+    right: 1.25rem;
+    z-index: 999;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-width: 360px;
+}
+
+.toast-item {
+    background: #FFFFFF;
+    border-left: 4px solid var(--looop-primary);
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    box-shadow: var(--shadow-lg);
+    font-size: 0.86rem;
+    color: var(--looop-navy);
+    animation: pageFadeSlideIn 0.22s ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

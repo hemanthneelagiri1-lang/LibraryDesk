@@ -1,5 +1,6 @@
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash
 from services.auth_service import AuthService
+from services.activity_log_service import ActivityLogService
 from utils.security import is_authenticated
 
 auth_bp = Blueprint("auth", __name__)
@@ -67,6 +68,9 @@ def login():
                 session["username"] = user.username
                 session["full_name"] = user.full_name
                 session["role"] = user.role
+                ActivityLogService.log_action(
+                    "STAFF_LOGIN", f"Staff user '{user.username}' logged in", "user", user.id
+                )
                 flash(f"Welcome back, {user.full_name}!", "success")
 
                 next_url = request.args.get("next")
@@ -160,6 +164,10 @@ def student_register():
 
 @auth_bp.route("/logout", methods=["GET", "POST"])
 def logout():
+    if session.get("user_id") and session.get("role") in ("administrator", "librarian"):
+        ActivityLogService.log_action(
+            "STAFF_LOGOUT", f"Staff user '{session.get('username')}' logged out", "user", session.get("user_id")
+        )
     session.clear()
     flash("You have been securely logged out.", "info")
     return redirect(url_for("auth.login"))

@@ -1,5 +1,7 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from services.book_service import BookService
+from services.recommendation_service import RecommendationService
+from services.activity_log_service import ActivityLogService
 from utils.security import staff_required
 from utils.uploads import save_uploaded_image, remove_uploaded_image
 
@@ -96,6 +98,7 @@ def add():
         )
 
         if success:
+            ActivityLogService.log_action("BOOK_CREATE", f"Added book '{title}'", "book", result)
             flash(f"Book '{title}' added to catalogue successfully!", "success")
             return redirect(url_for("books.view", book_id=result))
         else:
@@ -113,7 +116,8 @@ def view(book_id):
         flash("Book record not found.", "warning")
         return redirect(url_for("books.index"))
 
-    return render_template("books/view.html", detail=detail)
+    related_books = RecommendationService.get_related_books(book_id, limit=4)
+    return render_template("books/view.html", detail=detail, related_books=related_books)
 
 @book_bp.route("/<int:book_id>/edit", methods=["GET", "POST"])
 @staff_required
@@ -167,6 +171,7 @@ def edit(book_id):
         if success:
             if cover_rel and old_cover and old_cover != cover_rel:
                 remove_uploaded_image(old_cover)
+            ActivityLogService.log_action("BOOK_UPDATE", f"Updated book #{book_id} '{title}'", "book", book_id)
             flash("Book information updated successfully.", "success")
             return redirect(url_for("books.view", book_id=book_id))
         else:
@@ -181,6 +186,7 @@ def edit(book_id):
 def toggle_status(book_id):
     success, msg = BookService.toggle_active_status(book_id)
     if success:
+        ActivityLogService.log_action("BOOK_TOGGLE", f"Book #{book_id}: {msg}", "book", book_id)
         flash(msg, "success")
     else:
         flash(msg, "danger")
@@ -191,6 +197,7 @@ def toggle_status(book_id):
 def delete(book_id):
     success, msg = BookService.delete_book(book_id)
     if success:
+        ActivityLogService.log_action("BOOK_DELETE", f"Deleted book #{book_id}", "book", book_id)
         flash(msg, "success")
         return redirect(url_for("books.index"))
     else:

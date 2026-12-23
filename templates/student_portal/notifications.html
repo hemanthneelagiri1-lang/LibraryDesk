@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+
+{% block title %}My Notifications{% endblock %}
+{% block page_title %}Student Notification Centre{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-title">
+    <h1>Notifications</h1>
+    <span class="page-header-subtitle">Stay updated on due dates, overdue alerts, reservations, fines &amp; library announcements</span>
+  </div>
+  {% if unread_count > 0 %}
+  <form action="{{ url_for('student_portal.mark_all_notifications_read') }}" method="POST" style="margin: 0;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-primary btn-sm">Mark All as Read ({{ unread_count }})</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="card" style="padding: 1rem 1.25rem; margin-bottom: 1.25rem; display: flex; gap: 0.5rem; align-items: center;">
+  <a href="{{ url_for('student_portal.notifications', filter='all') }}" class="btn btn-sm {{ 'btn-dark' if filter_mode != 'unread' else 'btn-secondary' }}">
+    All Notifications
+  </a>
+  <a href="{{ url_for('student_portal.notifications', filter='unread') }}" class="btn btn-sm {{ 'btn-dark' if filter_mode == 'unread' else 'btn-secondary' }}">
+    Unread Only ({{ unread_count }})
+  </a>
+</div>
+
+<div class="card" style="padding: 1.25rem;">
+  {% if notifications %}
+  <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+    {% for n in notifications %}
+    <div style="padding: 1rem 1.15rem; border-radius: 12px; border: 1px solid {{ 'var(--looop-primary)' if not n.is_read else 'var(--border-light)' }}; background: {{ 'var(--looop-mint)' if not n.is_read else '#FFFFFF' }}; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap;">
+      <div style="flex: 1; min-width: 220px;">
+        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.3rem;">
+          <span class="badge {{ 'badge-primary' if not n.is_read else 'badge-secondary' }}">{{ n.category }}</span>
+          {% if not n.is_read %}<span class="badge badge-success">New</span>{% endif %}
+          <small style="color: var(--looop-muted);">{{ n.created_at | format_date('%d %b %Y %H:%M') }}</small>
+        </div>
+        <h3 style="font-size: 1rem; margin: 0 0 0.25rem; color: var(--looop-navy);">{{ n.title }}</h3>
+        <p style="font-size: 0.88rem; margin: 0; color: var(--text-secondary);">{{ n.message }}</p>
+      </div>
+
+      <div style="display: flex; gap: 0.5rem; align-items: center;">
+        {% if n.link_url %}
+        <a href="{{ n.link_url }}" class="btn btn-sm btn-outline-primary">View Details</a>
+        {% endif %}
+        {% if not n.is_read %}
+        <form action="{{ url_for('student_portal.mark_notification_read', notif_id=n.id) }}" method="POST" style="margin: 0;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-sm btn-secondary">Mark Read</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% include 'components/pagination.html' %}
+  {% else %}
+  <div class="empty-state">
+    <p class="empty-state-title">You're All Caught Up</p>
+    <p class="empty-state-desc">No {{ 'unread ' if filter_mode == 'unread' else '' }}notifications to display right now.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
