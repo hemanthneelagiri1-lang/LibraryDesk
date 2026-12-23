@@ -110,12 +110,21 @@
     const token = (rawToken || '').trim();
     if (!token) return;
     const fb = document.getElementById('scanFeedback');
+    const box = document.getElementById('qrResultContainer');
     fb.innerHTML = '<div class="alert alert-info">Looking up copy...</div>';
+    if (box) {
+      box.className = 'skeleton-card';
+      box.innerHTML = '<div class="skeleton-line" style="width:45%;"></div><div class="skeleton-line" style="width:85%;"></div><div class="skeleton-line" style="width:65%;"></div>';
+    }
     try {
       const resp = await fetch(`/qr/lookup?token=${encodeURIComponent(token)}`);
       const data = await resp.json();
       if (!resp.ok || !data.found) {
         fb.innerHTML = `<div class="alert alert-danger">${data.error || 'Copy not found.'}</div>`;
+        if (box) {
+          box.className = 'empty-state';
+          box.innerHTML = '<p class="empty-state-title">No Matching Copy</p><p class="empty-state-desc">Verify the Copy ID or QR label and scan again.</p>';
+        }
         return;
       }
       fb.innerHTML = `<div class="alert alert-success">Matched copy <strong>${data.copy_code}</strong></div>`;
@@ -127,7 +136,7 @@
 
   function renderResultPanel(d) {
     const box = document.getElementById('qrResultContainer');
-    box.className = '';
+    box.className = 'qr-reveal-in';
     const statusBadge = d.status === 'AVAILABLE'
       ? '<span class="badge badge-success">AVAILABLE</span>'
       : d.status === 'ISSUED'

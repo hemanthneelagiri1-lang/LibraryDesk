@@ -10,9 +10,10 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/animations.css') }}">
 </head>
 <body style="background: linear-gradient(155deg, #0E0929 0%, #18123f 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1.5rem;">
-  <div class="card" style="width: 100%; max-width: 480px; padding: 2.25rem; text-align: center;">
+  <div class="card auth-card-anim" style="width: 100%; max-width: 490px; padding: 2.25rem; text-align: center;">
     <div style="width: 52px; height: 52px; border-radius: 14px; background: var(--vista-blue-light); color: var(--blue-oxford); border: 1px solid var(--vista-blue-border); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 1rem;">
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
@@ -20,13 +21,29 @@
       </svg>
     </div>
     <h1 style="font-size: 1.45rem; color: var(--blue-oxford); margin-bottom: 0.4rem;">Open LibraryDesk on Your Phone</h1>
-    <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+    <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 1.1rem;">
       Scan this QR code with your phone camera to open LibraryDesk in your mobile browser, or sign in first to generate a device-paired connection code.
     </p>
 
-    <div style="background: #FFFFFF; border: 2px solid var(--vista-blue); border-radius: 16px; padding: 1.25rem; display: inline-block; margin-bottom: 1.25rem;">
+    {% if conn_info and conn_info.warning %}
+    <div class="alert alert-warning" style="text-align: left; font-size: 0.83rem; margin-bottom: 1rem;">
+      <span>{{ conn_info.warning }}</span>
+    </div>
+    {% endif %}
+
+    {% if quick_qr_svg and public_home_url %}
+    <div style="background: #FFFFFF; border: 2px solid var(--vista-blue); border-radius: 16px; padding: 1.25rem; display: inline-block; margin-bottom: 0.65rem;">
       {{ quick_qr_svg | safe }}
     </div>
+    <div style="font-family: monospace; font-size: 0.78rem; color: var(--blue-oxford); background: var(--bg-main); border: 1px solid var(--border-medium); padding: 0.45rem 0.7rem; border-radius: 8px; margin-bottom: 1.15rem; overflow-wrap: anywhere;">
+      {{ public_home_url }}
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding: 1.25rem 0.5rem;">
+      <p class="empty-state-title">Wi-Fi / Public Address Not Ready</p>
+      <p class="empty-state-desc">Ensure your computer is connected to Wi-Fi on port {{ server_port }} or set <code>LAN_BASE_URL</code> / <code>PUBLIC_BASE_URL</code>.</p>
+    </div>
+    {% endif %}
 
     <div style="display: flex; flex-direction: column; gap: 0.65rem;">
       <a href="{{ url_for('auth.login', next=url_for('mobile_connect.index')) }}" class="btn btn-primary btn-block">
@@ -37,5 +54,6 @@
       </a>
     </div>
   </div>
+  <script src="{{ url_for('static', filename='js/ui.js') }}"></script>
 </body>
 </html>

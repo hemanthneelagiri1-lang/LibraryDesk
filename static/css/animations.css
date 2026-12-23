@@ -1,12 +1,14 @@
 /* ============================================================================
-   LibraryDesk — Lightweight SaaS Animations & Interactive Effects
-   Respects prefers-reduced-motion for accessibility and low-end devices.
+   LibraryDesk — Unified Animation & Micro-Interaction System
+   Matches the Home & Overview animation language (cubic-bezier(0.22, 1, 0.36, 1))
+   Strictly uses Vista Blue (#92ACFF), Blue Oxford (#0E0929), White, & Neutral Greys.
    ============================================================================ */
 
+/* --- Core Keyframes --- */
 @keyframes pageFadeSlideIn {
     from {
         opacity: 0;
-        transform: translateY(8px);
+        transform: translateY(12px);
     }
     to {
         opacity: 1;
@@ -17,7 +19,7 @@
 @keyframes cardStaggerIn {
     from {
         opacity: 0;
-        transform: translateY(10px) scale(0.99);
+        transform: translateY(12px) scale(0.992);
     }
     to {
         opacity: 1;
@@ -25,10 +27,10 @@
     }
 }
 
-@keyframes dropdownSlideIn {
+@keyframes tableRowIn {
     from {
         opacity: 0;
-        transform: translateY(-6px);
+        transform: translateY(6px);
     }
     to {
         opacity: 1;
@@ -36,13 +38,41 @@
     }
 }
 
+@keyframes dropdownSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.985);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes qrRevealIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
 @keyframes badgeSoftPulse {
     0%, 100% {
-        box-shadow: 0 0 0 0 rgba(146, 172, 255, 0.45);
+        box-shadow: 0 0 0 0 rgba(146, 172, 255, 0.55);
     }
     50% {
-        box-shadow: 0 0 0 5px rgba(146, 172, 255, 0);
+        box-shadow: 0 0 0 6px rgba(146, 172, 255, 0);
     }
+}
+
+@keyframes badgePopFlash {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.08); }
+    100% { transform: scale(1); }
 }
 
 @keyframes spinSmooth {
@@ -51,38 +81,146 @@
     }
 }
 
-/* Smooth page content entrance */
-.content-area {
-    animation: pageFadeSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+@keyframes skeletonShimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
 }
 
-/* Staggered card entrances */
+/* --- 1. Page & Content Entrance --- */
+.content-area {
+    animation: pageFadeSlideIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.auth-card-anim {
+    animation: cardStaggerIn 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* --- 2. Page Headings Stagger (Home-style hierarchy) --- */
+.page-header-title h1 {
+    animation: pageFadeSlideIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.page-header-subtitle {
+    animation: pageFadeSlideIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+}
+
+.page-header > div:last-child,
+.page-header > a,
+.page-header > form {
+    animation: pageFadeSlideIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+/* --- 3. Staggered Dashboard, Catalogue, Metric & Quick-Hub Cards --- */
 .stats-grid .card,
-.catalogue-grid .book-card {
-    animation: cardStaggerIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+.metrics-grid .card,
+.quick-hub-grid .quick-tile,
+.staff-ops-groups .staff-ops-group,
+.catalogue-grid .book-card,
+.charts-grid .card,
+.dashboard-split-grid .card {
+    animation: cardStaggerIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .stats-grid .card:nth-child(2),
-.catalogue-grid .book-card:nth-child(2) { animation-delay: 0.03s; }
+.metrics-grid .card:nth-child(2),
+.quick-hub-grid .quick-tile:nth-child(2),
+.staff-ops-groups .staff-ops-group:nth-child(2),
+.catalogue-grid .book-card:nth-child(2),
+.charts-grid .card:nth-child(2),
+.dashboard-split-grid .card:nth-child(2) { animation-delay: 0.04s; }
+
 .stats-grid .card:nth-child(3),
-.catalogue-grid .book-card:nth-child(3) { animation-delay: 0.06s; }
+.metrics-grid .card:nth-child(3),
+.quick-hub-grid .quick-tile:nth-child(3),
+.staff-ops-groups .staff-ops-group:nth-child(3),
+.catalogue-grid .book-card:nth-child(3) { animation-delay: 0.08s; }
+
 .stats-grid .card:nth-child(4),
-.catalogue-grid .book-card:nth-child(4) { animation-delay: 0.09s; }
-.stats-grid .card:nth-child(n+5),
-.catalogue-grid .book-card:nth-child(n+5) { animation-delay: 0.12s; }
+.metrics-grid .card:nth-child(4),
+.quick-hub-grid .quick-tile:nth-child(4),
+.catalogue-grid .book-card:nth-child(4) { animation-delay: 0.12s; }
+
+.stats-grid .card:nth-child(5),
+.quick-hub-grid .quick-tile:nth-child(5),
+.catalogue-grid .book-card:nth-child(5) { animation-delay: 0.15s; }
+
+.stats-grid .card:nth-child(n+6),
+.quick-hub-grid .quick-tile:nth-child(n+6),
+.catalogue-grid .book-card:nth-child(n+6) { animation-delay: 0.18s; }
+
+.filter-bar {
+    animation: pageFadeSlideIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
+}
+
+/* Card & Icon Hover Polish matching Home feature cards */
+.stat-card,
+.quick-tile,
+.book-card {
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 0.24s ease;
+}
+
+.stat-card:hover,
+.quick-tile:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--vista-blue);
+}
+
+.stat-icon,
+.quick-tile-icon {
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.22s ease;
+}
+
+.stat-card:hover .stat-icon,
+.quick-tile:hover .quick-tile-icon {
+    transform: scale(1.06);
+}
 
 /* Book cover subtle hover zoom */
 .book-card-cover {
-    transition: transform 0.25s ease;
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .book-card:hover .book-card-cover {
     transform: scale(1.045);
 }
 
-/* Button press feedback & loading spinner */
+/* --- 4. Table Row Entrance & Hover Interactions --- */
+.table tbody tr {
+    transition: background-color 0.18s ease;
+    animation: tableRowIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.table tbody tr:nth-child(2) { animation-delay: 0.02s; }
+.table tbody tr:nth-child(3) { animation-delay: 0.04s; }
+.table tbody tr:nth-child(4) { animation-delay: 0.06s; }
+.table tbody tr:nth-child(5) { animation-delay: 0.08s; }
+.table tbody tr:nth-child(6) { animation-delay: 0.10s; }
+.table tbody tr:nth-child(7) { animation-delay: 0.12s; }
+.table tbody tr:nth-child(8) { animation-delay: 0.14s; }
+.table tbody tr:nth-child(n+9) { animation-delay: 0.16s; }
+
+/* --- 5. Buttons, Press States & Spinners --- */
+.btn {
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                background-color 0.2s ease,
+                border-color 0.2s ease,
+                box-shadow 0.2s ease,
+                color 0.2s ease;
+}
+
 .btn:active:not(:disabled) {
-    transform: scale(0.98);
+    transform: scale(0.975);
+}
+
+.btn svg {
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn:hover svg {
+    transform: translateX(2px);
 }
 
 .btn-spinner {
@@ -93,32 +231,130 @@
     border-top-color: #FFFFFF;
     border-radius: 50%;
     animation: spinSmooth 0.65s linear infinite;
+    flex-shrink: 0;
 }
 
-/* Sidebar link micro-interaction */
+.btn-primary .btn-spinner,
+.btn-secondary .btn-spinner,
+.btn-outline-primary .btn-spinner {
+    border-color: rgba(14, 9, 41, 0.25);
+    border-top-color: #0E0929;
+}
+
+/* --- 6. Forms & Accordions --- */
+.form-control,
+.form-select {
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+details summary {
+    transition: color 0.18s ease;
+}
+
+/* --- 7. Modals (Reusable Confirmation & Dialogs) --- */
+.ld-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    background: rgba(14, 9, 41, 0.52);
+    backdrop-filter: blur(3px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.22s ease;
+}
+
+.ld-modal-backdrop.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.ld-modal-dialog {
+    width: 100%;
+    max-width: 420px;
+    background: #FFFFFF;
+    border: 1px solid var(--border-light);
+    border-radius: 18px;
+    padding: 1.65rem;
+    box-shadow: 0 24px 48px rgba(14, 9, 41, 0.24);
+    transform: translateY(10px) scale(0.96);
+    opacity: 0;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+}
+
+.ld-modal-backdrop.is-open .ld-modal-dialog {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+}
+
+/* --- 8. Sidebar Navigation & Mobile Backdrop --- */
 .sidebar-nav-link {
-    transition: background-color 0.2s ease, color 0.2s ease, transform 0.18s ease;
+    position: relative;
+    transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sidebar-nav-link:hover {
     transform: translateX(3px);
 }
 
-/* Notification bell badge pulse & dropdown animation */
+.sidebar-nav-link.active {
+    box-shadow: 0 4px 12px rgba(146, 172, 255, 0.28);
+}
+
+.sidebar-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 95;
+    background: rgba(14, 9, 41, 0.48);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.26s ease;
+}
+
+.sidebar-backdrop.is-open {
+    display: block;
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* --- 9. Notifications (Alerts, Dropdown, Bell, Toasts) --- */
+.alert {
+    animation: dropdownSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    transition: opacity 0.26s ease, transform 0.26s ease, max-height 0.26s ease, margin 0.26s ease, padding 0.26s ease;
+}
+
+.alert.is-dismissing {
+    opacity: 0;
+    transform: translateY(-6px);
+}
+
 .notif-badge-pill {
     animation: badgeSoftPulse 2.4s ease-in-out infinite;
 }
 
 .notif-dropdown-panel {
-    animation: dropdownSlideIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+    display: none;
 }
 
-/* Availability pill transition */
+.notif-dropdown-panel.is-open {
+    display: block;
+    animation: dropdownSlideIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .badge {
-    transition: transform 0.15s ease, background-color 0.2s ease;
+    transition: transform 0.18s ease, background-color 0.2s ease, border-color 0.2s ease;
 }
 
-/* Toast notifications */
+.badge-status-pop {
+    animation: badgePopFlash 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .toast-stack {
     position: fixed;
     bottom: 1.25rem;
@@ -138,13 +374,66 @@
     box-shadow: var(--shadow-lg);
     font-size: 0.86rem;
     color: var(--blue-oxford);
-    animation: pageFadeSlideIn 0.22s ease both;
+    animation: pageFadeSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* --- 10. QR Reveal, Progress Bars, Scroll Reveals & Skeletons --- */
+.qr-reveal-in {
+    animation: qrRevealIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ld-progress-wrap {
+    width: 100%;
+    height: 7px;
+    background: #E2E8F0;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 0.55rem;
+}
+
+.ld-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #0E0929, #92ACFF);
+    border-radius: 999px;
+    transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-on-scroll {
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-on-scroll.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.skeleton-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 0.5rem 0;
+}
+
+.skeleton-line {
+    height: 14px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, #E2E8F0 25%, #F1F5F9 50%, #E2E8F0 75%);
+    background-size: 200% 100%;
+    animation: skeletonShimmer 1.3s ease-in-out infinite;
+}
+
+/* --- Reduced Motion Support (Accessibility & Battery Saving) --- */
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
+    }
+    .reveal-on-scroll {
+        opacity: 1 !important;
+        transform: none !important;
     }
 }

@@ -10,9 +10,10 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/animations.css') }}">
 </head>
 <body style="background: linear-gradient(155deg, #0E0929 0%, #18123f 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1.25rem;">
-  <div class="card" style="width: 100%; max-width: 460px; padding: 2rem 1.75rem; text-align: center;">
+  <div class="card auth-card-anim" style="width: 100%; max-width: 460px; padding: 2rem 1.75rem; text-align: center;">
     <div style="width: 54px; height: 54px; border-radius: 14px; background: var(--vista-blue-light); color: var(--blue-oxford); border: 1px solid var(--vista-blue-border); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 1rem;">
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
@@ -21,9 +22,10 @@
     </div>
 
     {% if state == 'LOGIN_REQUIRED' %}
+      <span class="badge badge-active" style="margin-bottom: 0.7rem;">Step 1 of 2 &bull; Authentication Required</span>
       <h1 style="font-size: 1.38rem; color: var(--blue-oxford); margin-bottom: 0.45rem;">Sign In to Connect Your Phone</h1>
       <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 1.25rem;">
-        Your QR connection request is active ({{ remaining_seconds }}s remaining). Please sign in using your own LibraryDesk credentials to confirm pairing this mobile device.
+        Your QR connection request is active (<strong>{{ remaining_seconds }}s</strong> remaining). Please sign in using your own LibraryDesk credentials to confirm pairing this phone.
       </p>
       <div style="display: flex; flex-direction: column; gap: 0.7rem;">
         <a href="{{ url_for('auth.student_login', next=request.path) }}" class="btn btn-primary btn-block">Student Portal Sign In</a>
@@ -31,9 +33,10 @@
       </div>
 
     {% elif state == 'READY' %}
+      <span class="badge badge-active" style="margin-bottom: 0.7rem;">Step 2 of 2 &bull; Confirmation</span>
       <h1 style="font-size: 1.38rem; color: var(--blue-oxford); margin-bottom: 0.45rem;">Confirm Mobile Connection</h1>
       <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 1.2rem;">
-        Signed in as <strong>{{ account_name }}</strong>. Confirm below to pair this phone with your LibraryDesk account.
+        Signed in as <strong>{{ account_name }}</strong>. Confirm below to pair this phone with your LibraryDesk account ({{ remaining_seconds }}s left).
       </p>
       <form action="{{ url_for('mobile_connect.confirm_connection', token=token) }}" method="POST" style="text-align: left;">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -58,24 +61,30 @@
       <div style="display: flex; flex-direction: column; gap: 0.65rem;">
         {% if is_student %}
           <a href="{{ url_for('student_portal.dashboard') }}" class="btn btn-primary btn-block">Open Student Dashboard</a>
-          <a href="{{ url_for('student_portal.catalogue') }}" class="btn btn-secondary btn-block">Browse &amp; Reserve Books</a>
+          <a href="{{ url_for('student_portal.catalogue') }}" class="btn btn-secondary btn-block">Browse &amp; Search Books</a>
+          <a href="{{ url_for('qr.scan') }}" class="btn btn-outline-primary btn-block">Scan Book QR Code</a>
         {% else %}
           <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary btn-block">Open Staff Dashboard</a>
-          <a href="{{ url_for('qr.scan') }}" class="btn btn-secondary btn-block">Open QR Scanner</a>
+          <a href="{{ url_for('qr.scan') }}" class="btn btn-secondary btn-block">Open Book QR Scanner</a>
+          <a href="{{ url_for('loans.reservations') }}" class="btn btn-outline-primary btn-block">Manage Reservations</a>
         {% endif %}
       </div>
 
     {% else %}
-      <span class="badge badge-overdue" style="margin-bottom: 0.8rem;">Connection Not Completed</span>
+      <span class="badge badge-overdue" style="margin-bottom: 0.8rem;">
+        {% if state == 'EXPIRED' %}Expired{% elif state == 'CANCELLED' %}Cancelled{% elif state == 'ALREADY_USED' %}Already Used{% elif state == 'MISMATCH' %}Account Mismatch{% elif state == 'DB_ERROR' %}Service Unavailable{% else %}Unable to Pair{% endif %}
+      </span>
       <h1 style="font-size: 1.35rem; color: var(--blue-oxford); margin-bottom: 0.5rem;">Unable to Pair Device</h1>
       <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 1.3rem;">
         {{ error_message }}
       </p>
       <div style="display: flex; flex-direction: column; gap: 0.65rem;">
         <a href="{{ url_for('mobile_connect.index') }}" class="btn btn-primary btn-block">Open Connect My Phone</a>
+        <a href="{{ url_for('auth.login') }}" class="btn btn-dark btn-block">Sign In to LibraryDesk</a>
         <a href="{{ url_for('home.index') }}" class="btn btn-secondary btn-block">Return Home</a>
       </div>
     {% endif %}
   </div>
+  <script src="{{ url_for('static', filename='js/ui.js') }}"></script>
 </body>
 </html>

@@ -187,6 +187,8 @@
 <script>
   document.addEventListener('DOMContentLoaded', function() {
     if (typeof Chart === 'undefined') return;
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const chartAnim = reduced ? { duration: 0 } : { duration: 620, easing: 'easeOutQuart' };
 
     const monthly = {{ analytics.monthly_trends | tojson }};
     if (monthly.labels && monthly.labels.length && document.getElementById('monthlyTrendsChart')) {
@@ -195,11 +197,11 @@
         data: {
           labels: monthly.labels,
           datasets: [
-            { label: 'Books Issued', data: monthly.issues, borderColor: '#92ACFF', backgroundColor: 'rgba(146,172,255,0.15)', fill: true, tension: 0.35 },
+            { label: 'Books Issued', data: monthly.issues, borderColor: '#92ACFF', backgroundColor: 'rgba(146,172,255,0.2)', fill: true, tension: 0.35 },
             { label: 'Books Returned', data: monthly.returns, borderColor: '#0E0929', backgroundColor: 'rgba(14,9,41,0.08)', fill: true, tension: 0.35 }
           ]
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true } } }
+        options: { responsive: true, maintainAspectRatio: false, animation: chartAnim, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true } } }
       });
     }
 
@@ -209,9 +211,9 @@
         type: 'doughnut',
         data: {
           labels: inv.labels,
-          datasets: [{ data: inv.values, backgroundColor: ['#92ACFF', '#0E0929', '#B42318', '#F59E0B'], borderWidth: 2, borderColor: '#fff' }]
+          datasets: [{ data: inv.values, backgroundColor: ['#92ACFF', '#0E0929', '#B42318', '#64748B'], borderWidth: 2, borderColor: '#fff' }]
         },
-        options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom' } } }
+        options: { responsive: true, maintainAspectRatio: false, cutout: '62%', animation: chartAnim, plugins: { legend: { position: 'bottom' } } }
       });
     }
 
@@ -223,7 +225,7 @@
           labels: popDepts.map(d => d.dept),
           datasets: [{ label: 'Total Borrows', data: popDepts.map(d => d.total_borrows), backgroundColor: '#92ACFF', borderRadius: 6 }]
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+        options: { responsive: true, maintainAspectRatio: false, animation: chartAnim, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
       });
     }
 
@@ -233,9 +235,9 @@
         type: 'bar',
         data: {
           labels: resData.labels,
-          datasets: [{ label: 'Reservations', data: resData.values, backgroundColor: ['#92ACFF', '#F59E0B', '#0E0929', '#64748B', '#B42318'], borderRadius: 6 }]
+          datasets: [{ label: 'Reservations', data: resData.values, backgroundColor: ['#92ACFF', '#18123f', '#0E0929', '#64748B', '#B42318'], borderRadius: 6 }]
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+        options: { responsive: true, maintainAspectRatio: false, animation: chartAnim, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
       });
     }
   });

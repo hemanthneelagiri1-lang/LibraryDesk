@@ -3,9 +3,16 @@ from services.book_service import BookService
 from services.qr_service import QRService
 from services.student_service import StudentService
 from services.activity_log_service import ActivityLogService
+from utils.network import resolve_phone_base_url
 from utils.security import login_required, staff_required
 
 qr_bp = Blueprint("qr", __name__)
+
+
+def _book_qr_scan_url(qr_token: str) -> str:
+    ctx = resolve_phone_base_url(request.url_root)
+    base = ctx.get("base_url") or request.url_root.rstrip("/")
+    return f"{base}{url_for('qr.view_copy', token=qr_token)}"
 
 DEPARTMENTS = ["CSE", "AI/DS", "ECE", "EEE", "MECH", "CIVIL", "CHEM", "IT"]
 
@@ -61,8 +68,7 @@ def book_copies(book_id):
 
     copies = QRService.get_copies_for_book(book_id)
     for c in copies:
-        scan_url = url_for("qr.view_copy", token=c["qr_token"], _external=True)
-        c["qr_svg"] = QRService.generate_qr_svg(scan_url, box_size=5)
+        c["qr_svg"] = QRService.generate_qr_svg(_book_qr_scan_url(c["qr_token"]), box_size=5)
 
     return render_template("qr/book_copies.html", book=book, copies=copies)
 
@@ -111,8 +117,7 @@ def printable_labels():
         offset=0,
     )
     for c in copies:
-        scan_url = url_for("qr.view_copy", token=c["qr_token"], _external=True)
-        c["qr_svg"] = QRService.generate_qr_svg(scan_url, box_size=4)
+        c["qr_svg"] = QRService.generate_qr_svg(_book_qr_scan_url(c["qr_token"]), box_size=4)
 
     return render_template(
         "qr/labels.html",
@@ -179,7 +184,7 @@ def view_copy(token):
     if is_staff and copy_info["status"] == "AVAILABLE":
         students, _ = StudentService.get_students(is_active=True, limit=500)
 
-    qr_svg = QRService.generate_qr_svg(url_for("qr.view_copy", token=copy_info["qr_token"], _external=True), box_size=5)
+    qr_svg = QRService.generate_qr_svg(_book_qr_scan_url(copy_info["qr_token"]), box_size=5)
     return render_template(
         "qr/view_copy.html",
         copy=copy_info,

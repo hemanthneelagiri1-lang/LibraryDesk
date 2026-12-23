@@ -10,6 +10,7 @@ from services.loan_service import LoanService
 from services.mobile_connect_service import MobileConnectService
 from services.notification_service import NotificationService
 from services.student_service import StudentService
+from utils import network as network_utils
 from utils.rate_limit import reset_rate_limits
 
 
@@ -112,6 +113,9 @@ def test_student_and_staff_simplified_navigation_dashboards(monkeypatch, mc_app)
 
 def test_mobile_qr_connection_lifecycle_security_and_revocation(monkeypatch, mc_app):
     _patch_test_db(monkeypatch)
+    monkeypatch.setattr(network_utils, "detect_lan_ipv4", lambda: "192.168.0.137")
+    monkeypatch.setattr(Config, "PUBLIC_BASE_URL", "")
+    monkeypatch.setattr(Config, "LAN_BASE_URL", "")
     uid = uuid.uuid4().hex[:6].lower()
 
     # Create two separate student accounts
@@ -267,3 +271,273 @@ def test_query_optimizations_and_service_helpers(monkeypatch, mc_app):
     unread, recent = NotificationService.get_bell_summary(sid, limit=5)
     assert unread >= 1
     assert len(recent) >= 1
+
+
+def test_lan_ipv4_detection_and_url_selection_modes(monkeypatch):
+    # Real detector sanity check: never returns localhost, 127.0.0.1, 0.0.0.0, or link-local
+    real_ip = network_utils.detect_lan_ipv4()
+    if real_ip is not None:
+        assert not network_utils.is_non_routable_host(real_ip)
+
+    # Fallback interface prioritization when UDP route lookup fails
+    class _FailingSocket:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def settimeout(self, t):
+            pass
+
+        def connect(self, addr):
+            raise OSError("No route")
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(network_utils.socket, "socket", _FailingSocket)
+    monkeypatch.setattr(
+        network_utils.socket,
+        "getaddrinfo",
+        lambda host, port, family=0: [
+            (0, 0, 0, "", ("127.0.0.1", 0)),
+            (0, 0, 0, "", ("169.254.12.5", 0)),
+            (0, 0, 0, "", ("172.20.10.2", 0)),
+            (0, 0, 0, "", ("192.168.0.137", 0)),
+        ],
+    )
+    assert network_utils.detect_lan_ipv4() == "192.168.0.137"
+
+    # Mode 1: Local Wi-Fi auto mode when opened on 127.0.0.1 or 0.0.0.0
+    monkeypatch.setattr(network_utils, "detect_lan_ipv4", lambda: "192.168.0.137")
+    monkeypatch.setattr(Config, "PUBLIC_BASE_URL", "")
+    monkeypatch.setattr(Config, "LAN_BASE_URL", "")
+    monkeypatch.setattr(Config, "PORT", 5000)
+
+    res_local = network_utils.resolve_phone_base_url("http://127.0.0.1:5000/", Config)
+    assert res_local["mode"] == "lan_auto"
+    assert res_local["base_url"] == "http://192.168.0.137:5000"
+
+    res_zero = network_utils.resolve_phone_base_url("http://0.0.0.0:5000/", Config)
+    assert res_zero["base_url"] == "http://192.168.0.137:5000"
+    assert "0.0.0.0" not in res_zero["base_url"]
+    assert "127.0.0.1" not in res_zero["base_url"]
+
+    # Mode 2: Manual LAN URL override
+    monkeypatch.setattr(Config, "LAN_BASE_URL", "192.168.1.55")
+    res_manual = network_utils.resolve_phone_base_url("http://127.0.0.1:5000/", Config)
+    assert res_manual["mode"] == "lan_manual"
+    assert res_manual["base_url"] == "http://192.168.1.55:5000"
+
+    # Mode 3: Internet / Render production mode always overrides local LAN URLs
+    monkeypatch.setattr(Config, "PUBLIC_BASE_URL", "https://librarydesk-demo.onrender.com/")
+    res_net = network_utils.resolve_phone_base_url("http://127.0.0.1:5000/", Config)
+    assert res_net["mode"] == "internet"
+    assert res_net["is_production"] is True
+    assert res_net["base_url"] == "https://librarydesk-demo.onrender.com"
+
+    # Mode 4: Public reverse proxy domain without explicit PUBLIC_BASE_URL never exposes LAN IP
+    monkeypatch.setattr(Config, "PUBLIC_BASE_URL", "")
+    monkeypatch.setattr(Config, "LAN_BASE_URL", "")
+    res_proxy = network_utils.resolve_phone_base_url("https://librarydesk.example.edu/", Config)
+    assert res_proxy["mode"] == "proxy_request"
+    assert res_proxy["base_url"] == "https://librarydesk.example.edu"
+
+    # Invalid PUBLIC_BASE_URL pointing to localhost is rejected safely
+    monkeypatch.setattr(Config, "PUBLIC_BASE_URL", "http://127.0.0.1:5000")
+    res_bad_pub = network_utils.resolve_phone_base_url("http://127.0.0.1:5000/", Config)
+    assert res_bad_pub["mode"] == "invalid_public_url"
+    assert res_bad_pub["base_url"] is None
+    assert "cannot be opened by a phone" in res_bad_pub["warning"]
+
+    # Production non-debug without public URL rejects local leakage
+    monkeypatch.setattr(Config, "PUBLIC_BASE_URL", "")
+    class _ProdNoPub:
+        FLASK_ENV = "production"
+        DEBUG = False
+        TESTING = False
+        PORT = 5000
+        PUBLIC_BASE_URL = ""
+        LAN_BASE_URL = ""
+        SESSION_COOKIE_SECURE = True
+
+    res_prod_miss = network_utils.resolve_phone_base_url("http://127.0.0.1:5000/", _ProdNoPub)
+    assert res_prod_miss["mode"] == "missing_public_url"
+    assert res_prod_miss["base_url"] is None
+
+    # Local HTTP + SESSION_COOKIE_SECURE warning detection
+    monkeypatch.setattr(Config, "SESSION_COOKIE_SECURE", True)
+    res_cookie_warn = network_utils.resolve_phone_base_url("http://127.0.0.1:5000/", Config)
+    assert res_cookie_warn["cookie_secure_mismatch"] is True
+    assert "SESSION_COOKIE_SECURE" in res_cookie_warn["warning"]
+
+
+def test_connect_phone_ui_no_localhost_fallback_and_db_resilience(monkeypatch, mc_app):
+    _patch_test_db(monkeypatch)
+    monkeypatch.setattr(Config, "PUBLIC_BASE_URL", "")
+    monkeypatch.setattr(Config, "LAN_BASE_URL", "")
+    monkeypatch.setattr(network_utils, "detect_lan_ipv4", lambda: "192.168.0.137")
+
+    uid = uuid.uuid4().hex[:6].lower()
+    stu_code = f"NET{uid.upper()}"
+    ok, _ = AuthService.register_student_account(
+        stu_code, "Net Test Student", f"net_{uid}@college.edu", "9876543288", "CSE", 2, "Pass1234"
+    )
+    assert ok
+
+    client = mc_app.test_client()
+    client.post(
+        "/student/login",
+        data={"identifier": stu_code, "password": "Pass1234"},
+        base_url="http://127.0.0.1:5000",
+    )
+
+    # 1. Local mode uses detected LAN IP, never localhost/127.0.0.1/0.0.0.0 in pairing target
+    res_wifi = client.get("/connect-phone", base_url="http://127.0.0.1:5000")
+    assert res_wifi.status_code == 200
+    html_wifi = res_wifi.data.decode("utf-8")
+    assert "Local Wi-Fi Mode" in html_wifi
+    assert "http://192.168.0.137:5000" in html_wifi
+    assert "http://127.0.0.1:5000/connect-phone/" not in html_wifi
+
+    # 2. Manual LAN URL form override & invalid localhost rejection
+    r_bad_lan = client.post(
+        "/connect-phone/set-lan-url",
+        data={"lan_url": "http://127.0.0.1:5000"},
+        base_url="http://127.0.0.1:5000",
+        follow_redirects=True,
+    )
+    assert b"Invalid LAN URL" in r_bad_lan.data
+
+    r_good_lan = client.post(
+        "/connect-phone/set-lan-url",
+        data={"lan_url": "192.168.0.210"},
+        base_url="http://127.0.0.1:5000",
+        follow_redirects=True,
+    )
+    assert b"http://192.168.0.210:5000" in r_good_lan.data
+
+    r_reset_lan = client.post(
+        "/connect-phone/set-lan-url",
+        data={"reset_lan": "1"},
+        base_url="http://127.0.0.1:5000",
+        follow_redirects=True,
+    )
+    assert b"http://192.168.0.137:5000" in r_reset_lan.data
+
+    # 3. Internet PUBLIC_BASE_URL mode switches cleanly to HTTPS
+    monkeypatch.setattr(Config, "PUBLIC_BASE_URL", "https://librarydesk-public.onrender.com")
+    res_pub = client.get("/connect-phone", base_url="http://127.0.0.1:5000")
+    html_pub = res_pub.data.decode("utf-8")
+    assert "Internet Mode (HTTPS)" in html_pub
+    assert "https://librarydesk-public.onrender.com" in html_pub
+
+    # 4. Offline / no LAN interface gracefully shows warning instead of localhost QR
+    monkeypatch.setattr(Config, "PUBLIC_BASE_URL", "")
+    monkeypatch.setattr(network_utils, "detect_lan_ipv4", lambda: None)
+    res_off = client.get("/connect-phone", base_url="http://127.0.0.1:5000")
+    assert res_off.status_code == 200
+    assert b"No Phone-Accessible Address Found" in res_off.data
+
+    # 5. Unknown pairing token & database failure handled gracefully
+    r_inv = client.get("/connect-phone/nonexistent_invalid_token_123456", base_url="http://127.0.0.1:5000")
+    assert r_inv.status_code == 404
+    assert b"Unable to Pair Device" in r_inv.data
+
+    def _db_down(*args, **kwargs):
+        raise RuntimeError("MySQL connection refused")
+
+    monkeypatch.setattr(MobileConnectService, "inspect_pairing_token", staticmethod(_db_down))
+    r_db_down = client.get("/connect-phone/some_valid_looking_token_123456", base_url="http://127.0.0.1:5000")
+    assert r_db_down.status_code == 503
+    assert b"temporarily unavailable" in r_db_down.data
+
+
+def test_unified_animation_system_across_internal_pages(monkeypatch, mc_app):
+    _patch_test_db(monkeypatch)
+    monkeypatch.setattr(network_utils, "detect_lan_ipv4", lambda: "192.168.0.137")
+    uid = uuid.uuid4().hex[:6].lower()
+
+    guest = mc_app.test_client()
+    anim_css = guest.get("/static/css/animations.css").data.decode("utf-8")
+    for token in (
+        "pageFadeSlideIn",
+        "cardStaggerIn",
+        "tableRowIn",
+        "qrRevealIn",
+        "skeletonShimmer",
+        ".ld-modal-backdrop",
+        ".sidebar-backdrop",
+        ".notif-dropdown-panel.is-open",
+        "prefers-reduced-motion",
+        "#92ACFF",
+        "#0E0929",
+    ):
+        assert token in anim_css
+
+    ui_js = guest.get("/static/js/ui.js").data.decode("utf-8")
+    for fn in ("animateCountUps", "initProgressBars", "initScrollReveal", "initConfirmModal"):
+        assert fn in ui_js
+
+    # Verify Login & Registration include shared animations without breaking forms
+    for public_auth in ("/login", "/student/register"):
+        r = guest.get(public_auth)
+        assert r.status_code == 200
+        assert b"animations.css" in r.data
+        assert b"auth-card-anim" in r.data
+
+    # Staff & Admin internal routes include unified modal, backdrop, animations.css, ui.js
+    staff_user = f"anim_adm_{uid}"
+    AuthService.create_user("Anim Admin", staff_user, "AdminPass123", role="administrator", config_class=TestConfig)
+    staff_client = mc_app.test_client()
+    staff_client.post("/login", data={"login_type": "staff", "username": staff_user, "password": "AdminPass123"})
+    for url in (
+        "/dashboard",
+        "/books",
+        "/students",
+        "/loans/issue",
+        "/loans/return",
+        "/loans/history",
+        "/loans/reservations",
+        "/fines",
+        "/qr/manage",
+        "/qr/scan",
+        "/analytics",
+        "/reports",
+        "/digital-library/manage",
+        "/admin/notifications",
+        "/admin/activity-logs",
+        "/connect-phone",
+    ):
+        res = staff_client.get(url)
+        assert res.status_code == 200
+        html = res.data.decode("utf-8")
+        assert "animations.css" in html
+        assert "ui.js" in html
+        assert "ldConfirmModal" in html
+        assert "sidebarBackdrop" in html
+
+    # Student internal routes include unified animations, progress bar & confirm modal
+    stu_code = f"ANM{uid.upper()}"
+    AuthService.register_student_account(
+        stu_code, "Anim Student", f"anm_{uid}@college.edu", "9876543255", "CSE", 2, "Pass1234"
+    )
+    stu_client = mc_app.test_client()
+    stu_client.post("/student/login", data={"identifier": stu_code, "password": "Pass1234"})
+    for surl in (
+        "/student/dashboard",
+        "/student/catalogue",
+        "/student/reservations",
+        "/student/recommendations",
+        "/student/notifications",
+        "/student/profile",
+        "/digital-library",
+        "/qr/scan",
+        "/connect-phone",
+    ):
+        res = stu_client.get(surl)
+        assert res.status_code == 200
+        html = res.data.decode("utf-8")
+        assert "animations.css" in html
+        assert "ui.js" in html
+        assert "ldConfirmModal" in html
+
+

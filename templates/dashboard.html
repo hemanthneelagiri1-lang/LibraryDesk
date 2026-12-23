@@ -241,7 +241,7 @@
 </div>
 
 <!-- 2. Dual Column Layout: Overdue Alerts & Recent Activity -->
-<div class="dashboard-split-grid">
+<div class="dashboard-split-grid reveal-on-scroll">
   <!-- Overdue Book Summary -->
   <div class="card">
     <div class="card-header">
@@ -343,7 +343,7 @@
 </div>
 
 <!-- 3. Recent Fine Payments -->
-<div class="card">
+<div class="card reveal-on-scroll">
   <div class="card-header">
     <span class="card-title">Recent Fine Payment Collections</span>
     <a href="{{ url_for('loans.fines_overview') }}" class="btn btn-sm btn-outline-primary">All Fine Records</a>
@@ -397,6 +397,8 @@
 <script>
   document.addEventListener('DOMContentLoaded', function() {
     if (typeof Chart === 'undefined') return;
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const chartAnim = reduced ? { duration: 0 } : { duration: 620, easing: 'easeOutQuart' };
     const deptData = {{ metrics.dept_chart_data | tojson }};
     const circData = {{ metrics.circulation_chart_data | tojson }};
 
@@ -424,6 +426,7 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          animation: chartAnim,
           plugins: { legend: { position: 'bottom' } },
           scales: {
             x: { stacked: true, grid: { display: false } },
@@ -450,6 +453,7 @@
           responsive: true,
           maintainAspectRatio: false,
           cutout: '62%',
+          animation: chartAnim,
           plugins: { legend: { position: 'bottom' } }
         }
       });

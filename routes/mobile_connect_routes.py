@@ -1,8 +1,11 @@
 import logging
+from urllib.parse import urlparse
 from flask import Blueprint, flash, jsonify, redirect, render_template, request, session, url_for
+from config import Config
 from services.activity_log_service import ActivityLogService
 from services.mobile_connect_service import MobileConnectService
 from services.qr_service import QRService
+from utils.network import normalize_base_url
 from utils.rate_limit import check_rate_limit
 from utils.security import is_authenticated, login_required
 
@@ -25,24 +28,68 @@ def _current_account():
     return None, None
 
 
+def _active_port() -> int:
+    parsed = urlparse((request.url_root or "").strip())
+    return int(parsed.port or Config.PORT or 5000)
+
+
 @mobile_connect_bp.route("/connect-phone", methods=["GET"])
 def index():
     """
     Desktop "Connect My Phone" screen.
-    - Authenticated users receive a single-use, short-lived, account-bound QR pairing session.
-    - Unauthenticated visitors receive a safe public URL QR code to open LibraryDesk on mobile and sign in normally.
+    - Automatically picks HTTPS public URL in Internet mode or usable LAN IPv4 URL on local Wi-Fi.
+    - Never embeds 127.0.0.1, localhost, or 0.0.0.0 inside a phone QR code.
     """
+    manual_lan_url = session.get("manual_lan_url") or ""
+    conn_info = MobileConnectService.resolve_connection_context(
+        request.url_root,
+        lan_override=manual_lan_url or None,
+    )
+    server_port = _active_port()
     acct_type, acct_id = _current_account()
+
     if not acct_type:
-        public_home_url = MobileConnectService.resolve_public_base(request.url_root) + url_for("home.index")
-        quick_qr_svg = QRService.generate_qr_svg(public_home_url, box_size=6)
+        base = conn_info.get("base_url")
+        public_home_url = f"{base}{url_for('home.index')}" if base else None
+        quick_qr_svg = QRService.generate_qr_svg(public_home_url, box_size=6) if public_home_url else None
         return render_template(
             "mobile_connect/guest.html",
             public_home_url=public_home_url,
             quick_qr_svg=quick_qr_svg,
+            conn_info=conn_info,
+            server_port=server_port,
         )
 
-    devices = MobileConnectService.list_connected_devices(acct_type, acct_id)
+    try:
+        devices = MobileConnectService.list_connected_devices(acct_type, acct_id)
+    except Exception as exc:
+        logger.error(f"Database failure listing connected devices: {exc}")
+        flash("Unable to connect to the LibraryDesk database right now. Verify MySQL is running.", "danger")
+        return render_template(
+            "mobile_connect/index.html",
+            pairing=None,
+            pairing_url=None,
+            qr_svg=None,
+            devices=[],
+            conn_info=conn_info,
+            manual_lan_url=manual_lan_url,
+            server_port=server_port,
+            db_error=True,
+        ), 503
+
+    if not conn_info.get("base_url"):
+        return render_template(
+            "mobile_connect/index.html",
+            pairing=None,
+            pairing_url=None,
+            qr_svg=None,
+            devices=devices,
+            conn_info=conn_info,
+            manual_lan_url=manual_lan_url,
+            server_port=server_port,
+            db_error=False,
+        )
+
     rate_key = f"pair_create:{acct_type}:{acct_id}:{_client_ip()}"
     allowed, retry_after = check_rate_limit(rate_key, max_requests=15, window_seconds=300)
     if not allowed:
@@ -53,9 +100,29 @@ def index():
             pairing_url=None,
             qr_svg=None,
             devices=devices,
+            conn_info=conn_info,
+            manual_lan_url=manual_lan_url,
+            server_port=server_port,
+            db_error=False,
         ), 429
 
-    ok, pairing = MobileConnectService.create_pairing_session(acct_type, acct_id, ip_addr=_client_ip())
+    try:
+        ok, pairing = MobileConnectService.create_pairing_session(acct_type, acct_id, ip_addr=_client_ip())
+    except Exception as exc:
+        logger.error(f"Database failure creating pairing session: {exc}")
+        flash("Database error while generating the QR pairing session. Please try again.", "danger")
+        return render_template(
+            "mobile_connect/index.html",
+            pairing=None,
+            pairing_url=None,
+            qr_svg=None,
+            devices=devices,
+            conn_info=conn_info,
+            manual_lan_url=manual_lan_url,
+            server_port=server_port,
+            db_error=True,
+        ), 503
+
     if not ok:
         flash(pairing, "danger")
         return render_template(
@@ -64,17 +131,25 @@ def index():
             pairing_url=None,
             qr_svg=None,
             devices=devices,
+            conn_info=conn_info,
+            manual_lan_url=manual_lan_url,
+            server_port=server_port,
+            db_error=False,
         )
 
-    pairing_url = MobileConnectService.build_pairing_url(pairing["raw_token"], request.url_root)
-    qr_svg = QRService.generate_qr_svg(pairing_url, box_size=6)
+    pairing_url = MobileConnectService.build_pairing_url(
+        pairing["raw_token"],
+        request.url_root,
+        lan_override=manual_lan_url or None,
+    )
+    qr_svg = QRService.generate_qr_svg(pairing_url, box_size=6) if pairing_url else None
 
     ActivityLogService.log_action(
         "MOBILE_PAIR_GENERATE",
         "Generated short-lived QR code for mobile device connection",
         "device_pairing",
         pairing["pairing_id"],
-        {"account_type": acct_type, "expires_in": pairing["expires_in"]},
+        {"account_type": acct_type, "expires_in": pairing["expires_in"], "mode": conn_info.get("mode")},
     )
 
     return render_template(
@@ -83,7 +158,41 @@ def index():
         pairing_url=pairing_url,
         qr_svg=qr_svg,
         devices=devices,
+        conn_info=conn_info,
+        manual_lan_url=manual_lan_url,
+        server_port=server_port,
+        db_error=False,
     )
+
+
+@mobile_connect_bp.route("/connect-phone/set-lan-url", methods=["POST"])
+@login_required
+def set_lan_url():
+    """Allow local users to override or reset the LAN Wi-Fi base URL if auto-detection hits a virtual adapter."""
+    conn_info = MobileConnectService.resolve_connection_context(request.url_root)
+    if conn_info.get("is_production"):
+        flash("Custom Wi-Fi LAN override is disabled in public Internet mode.", "warning")
+        return redirect(url_for("mobile_connect.index"))
+
+    raw = request.form.get("lan_url", "").strip()
+    if not raw or request.form.get("reset_lan") == "1":
+        session.pop("manual_lan_url", None)
+        flash("Switched back to automatic Wi-Fi LAN IP detection.", "info")
+        return redirect(url_for("mobile_connect.index"))
+
+    norm, err = normalize_base_url(raw, default_scheme="http")
+    if err or not norm:
+        flash(f"Invalid LAN URL: {err}", "danger")
+        return redirect(url_for("mobile_connect.index"))
+
+    parsed = urlparse(norm)
+    port = _active_port()
+    if parsed.port is None and norm.startswith("http://") and port != 80:
+        norm = f"{norm}:{port}"
+
+    session["manual_lan_url"] = norm
+    flash(f"Updated local Wi-Fi QR address to {norm}.", "success")
+    return redirect(url_for("mobile_connect.index"))
 
 
 @mobile_connect_bp.route("/connect-phone/generate", methods=["POST"])
@@ -99,7 +208,13 @@ def cancel(pairing_id):
     acct_type, acct_id = _current_account()
     if not acct_type:
         return redirect(url_for("auth.login"))
-    cancelled = MobileConnectService.cancel_pairing_session(pairing_id, acct_type, acct_id)
+    try:
+        cancelled = MobileConnectService.cancel_pairing_session(pairing_id, acct_type, acct_id)
+    except Exception as exc:
+        logger.error(f"Database failure cancelling pairing session: {exc}")
+        flash("Database connection error while cancelling QR code.", "danger")
+        return redirect(url_for("mobile_connect.index"))
+
     if cancelled:
         ActivityLogService.log_action(
             "MOBILE_PAIR_CANCELLED",
@@ -119,7 +234,12 @@ def status(pairing_id):
     acct_type, acct_id = _current_account()
     if not acct_type:
         return jsonify({"ok": False, "error": "Authentication required."}), 401
-    state = MobileConnectService.get_pairing_status(pairing_id, acct_type, acct_id)
+    try:
+        state = MobileConnectService.get_pairing_status(pairing_id, acct_type, acct_id)
+    except Exception as exc:
+        logger.error(f"Database error polling pairing status: {exc}")
+        return jsonify({"ok": False, "error": "Database connection unavailable."}), 503
+
     if not state:
         return jsonify({"ok": False, "error": "Pairing session not found."}), 404
     return jsonify({"ok": True, **state}), 200
@@ -137,7 +257,17 @@ def scan_confirm_view(token):
             token=token,
         ), 429
 
-    session_row = MobileConnectService.inspect_pairing_token(token)
+    try:
+        session_row = MobileConnectService.inspect_pairing_token(token)
+    except Exception as exc:
+        logger.error(f"Database error inspecting pairing token: {exc}")
+        return render_template(
+            "mobile_connect/confirm.html",
+            state="DB_ERROR",
+            error_message="Unable to verify pairing code right now because the database service is temporarily unavailable.",
+            token=token,
+        ), 503
+
     if not session_row:
         return render_template(
             "mobile_connect/confirm.html",
@@ -222,14 +352,24 @@ def confirm_connection(token):
         return redirect(url_for("auth.login", next=url_for("mobile_connect.scan_confirm_view", token=token)))
 
     device_label = request.form.get("device_label", "").strip()
-    ok, result, http_code = MobileConnectService.confirm_pairing(
-        raw_token=token,
-        actor_type=acct_type,
-        actor_id=acct_id,
-        device_label=device_label,
-        user_agent=request.headers.get("User-Agent", ""),
-        ip_addr=_client_ip(),
-    )
+    try:
+        ok, result, http_code = MobileConnectService.confirm_pairing(
+            raw_token=token,
+            actor_type=acct_type,
+            actor_id=acct_id,
+            device_label=device_label,
+            user_agent=request.headers.get("User-Agent", ""),
+            ip_addr=_client_ip(),
+        )
+    except Exception as exc:
+        logger.error(f"Database error confirming mobile pairing: {exc}")
+        return render_template(
+            "mobile_connect/confirm.html",
+            state="DB_ERROR",
+            error_message="Unable to complete pairing due to a temporary database connection failure.",
+            token=token,
+        ), 503
+
     if not ok:
         if http_code == 403:
             ActivityLogService.log_action(
@@ -269,7 +409,13 @@ def revoke_device(device_id):
     acct_type, acct_id = _current_account()
     if not acct_type:
         return redirect(url_for("auth.login"))
-    revoked = MobileConnectService.revoke_device(device_id, acct_type, acct_id)
+    try:
+        revoked = MobileConnectService.revoke_device(device_id, acct_type, acct_id)
+    except Exception as exc:
+        logger.error(f"Database error revoking connected device: {exc}")
+        flash("Unable to revoke device due to a temporary database connection error.", "danger")
+        return redirect(url_for("mobile_connect.index"))
+
     if revoked:
         ActivityLogService.log_action(
             "MOBILE_DEVICE_REVOKED",

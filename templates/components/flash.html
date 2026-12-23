@@ -4,7 +4,7 @@
       {% for category, message in messages %}
         <div class="alert alert-{{ category if category != 'error' else 'danger' }}">
           <span>{{ message }}</span>
-          <button type="button" class="alert-close" onclick="this.parentElement.style.display='none';">&times;</button>
+          <button type="button" class="alert-close" aria-label="Dismiss" onclick="const al=this.parentElement;al.classList.add('is-dismissing');setTimeout(function(){al.remove();},260);">&times;</button>
         </div>
       {% endfor %}
     </div>

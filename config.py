@@ -9,7 +9,7 @@ load_dotenv()
 class Config:
     """Base application configuration parameters."""
     SECRET_KEY = os.getenv("SECRET_KEY", "default-dev-secret-key-change-in-production")
-    FLASK_ENV = os.getenv("FLASK_ENV", "production")
+    FLASK_ENV = os.getenv("FLASK_ENV", "development")
     DEBUG = os.getenv("FLASK_DEBUG", "0") == "1"
     PORT = int(os.getenv("PORT", 5000))
 
@@ -32,6 +32,7 @@ class Config:
     UPLOAD_ROOT = os.getenv("UPLOAD_ROOT", "")
     DIGITAL_UPLOAD_ROOT = os.getenv("DIGITAL_UPLOAD_ROOT", "")
     PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").strip().rstrip("/")
+    LAN_BASE_URL = os.getenv("LAN_BASE_URL", "").strip().rstrip("/")
     PAIRING_TOKEN_SECONDS = int(os.getenv("PAIRING_TOKEN_SECONDS", 180))
 
     # Email / SMTP Notification Settings

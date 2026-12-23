@@ -2,6 +2,7 @@ import hashlib
 import secrets
 from config import Config
 from database.connection import get_db_cursor
+from utils.network import resolve_phone_base_url
 
 
 class MobileConnectService:
@@ -16,17 +17,33 @@ class MobileConnectService:
         return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
 
     @staticmethod
-    def resolve_public_base(request_url_root: str, config_class=None) -> str:
-        """Prefer configured HTTPS PUBLIC_BASE_URL; fall back to current request root."""
-        cfg = config_class or Config
-        configured = getattr(cfg, "PUBLIC_BASE_URL", "") or ""
-        if configured.strip():
-            return configured.strip().rstrip("/")
-        return (request_url_root or "").rstrip("/")
+    def resolve_connection_context(request_url_root: str = "", config_class=None, lan_override: str = None) -> dict:
+        """Resolve mode, target phone-accessible base URL, and any network/security warnings."""
+        return resolve_phone_base_url(
+            request_url_root=request_url_root,
+            config_class=config_class,
+            lan_override=lan_override,
+        )
 
     @staticmethod
-    def build_pairing_url(raw_token: str, request_url_root: str, config_class=None) -> str:
-        base = MobileConnectService.resolve_public_base(request_url_root, config_class=config_class)
+    def resolve_public_base(request_url_root: str = "", config_class=None, lan_override: str = None):
+        """Return a phone-accessible base URL (never localhost/127.0.0.1/0.0.0.0), or None if unavailable."""
+        ctx = MobileConnectService.resolve_connection_context(
+            request_url_root=request_url_root,
+            config_class=config_class,
+            lan_override=lan_override,
+        )
+        return ctx.get("base_url")
+
+    @staticmethod
+    def build_pairing_url(raw_token: str, request_url_root: str = "", config_class=None, lan_override: str = None):
+        base = MobileConnectService.resolve_public_base(
+            request_url_root=request_url_root,
+            config_class=config_class,
+            lan_override=lan_override,
+        )
+        if not base:
+            return None
         return f"{base}/connect-phone/{raw_token}"
 
     @staticmethod

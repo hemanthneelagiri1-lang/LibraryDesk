@@ -22,6 +22,7 @@
 <body>
   <div class="app-container">
     {% include 'components/sidebar.html' %}
+    <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
 
     <div class="main-wrapper">
       <header class="topbar">
@@ -49,7 +50,7 @@
               <span class="notif-badge-pill" style="position: absolute; top: -6px; right: -6px; background: var(--vista-blue); color: var(--blue-oxford); font-size: 0.68rem; font-weight: 800; padding: 2px 6px; border-radius: 999px; line-height: 1.2;">{{ unread_notif_count }}</span>
               {% endif %}
             </button>
-            <div id="notifDropdown" class="notif-dropdown-panel" style="display: none; position: absolute; right: 0; top: calc(100% + 8px); width: 320px; max-width: 90vw; background: #fff; border: 1px solid var(--border-light); border-radius: 14px; box-shadow: var(--shadow-lg); z-index: 250; overflow: hidden;">
+            <div id="notifDropdown" class="notif-dropdown-panel" style="position: absolute; right: 0; top: calc(100% + 8px); width: 320px; max-width: 90vw; background: #fff; border: 1px solid var(--border-light); border-radius: 14px; box-shadow: var(--shadow-lg); z-index: 250; overflow: hidden;">
               <div style="padding: 0.75rem 1rem; border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center;">
                 <strong style="font-size: 0.88rem; color: var(--blue-oxford);">Notifications ({{ unread_notif_count }})</strong>
                 <a href="{{ url_for('student_portal.notifications') }}" style="font-size: 0.78rem; color: var(--blue-oxford-light); font-weight: 600;">View All</a>
@@ -123,18 +124,44 @@
     </div>
   </div>
 
+  <!-- Reusable Confirmation Modal -->
+  <div id="ldConfirmModal" class="ld-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ldConfirmTitle" aria-hidden="true">
+    <div class="ld-modal-dialog">
+      <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+        <div style="width: 40px; height: 40px; border-radius: 10px; background: var(--vista-blue-light); color: var(--blue-oxford); border: 1px solid var(--vista-blue-border); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+        </div>
+        <h3 id="ldConfirmTitle" style="font-size: 1.12rem; color: var(--blue-oxford); margin: 0;">Confirm Action</h3>
+      </div>
+      <p id="ldConfirmMessage" style="font-size: 0.92rem; color: var(--text-secondary); margin-bottom: 1.35rem; line-height: 1.55;"></p>
+      <div style="display: flex; justify-content: flex-end; gap: 0.65rem; flex-wrap: wrap;">
+        <button type="button" id="ldConfirmCancelBtn" class="btn btn-secondary btn-sm">Cancel</button>
+        <button type="button" id="ldConfirmProceedBtn" class="btn btn-primary btn-sm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    // Lightweight UI enhancement: mobile sidebar drawer toggle
+    // Mobile sidebar drawer + backdrop toggle
     const toggleBtn = document.getElementById('sidebarToggle');
     const sidebar = document.getElementById('appSidebar');
+    const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+    function closeMobileSidebar() {
+      if (sidebar) sidebar.classList.remove('open');
+      if (sidebarBackdrop) sidebarBackdrop.classList.remove('is-open');
+    }
     if (toggleBtn && sidebar) {
       toggleBtn.addEventListener('click', function(e) {
         e.stopPropagation();
-        sidebar.classList.toggle('open');
+        const isOpen = sidebar.classList.toggle('open');
+        if (sidebarBackdrop) sidebarBackdrop.classList.toggle('is-open', isOpen);
       });
+      if (sidebarBackdrop) {
+        sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+      }
       document.addEventListener('click', function(e) {
         if (!sidebar.contains(e.target) && !toggleBtn.contains(e.target)) {
-          sidebar.classList.remove('open');
+          closeMobileSidebar();
         }
       });
     }
@@ -142,22 +169,21 @@
     function toggleNotifMenu(e) {
       e.stopPropagation();
       const dd = document.getElementById('notifDropdown');
-      if (dd) dd.style.display = dd.style.display === 'none' ? 'block' : 'none';
+      if (dd) dd.classList.toggle('is-open');
     }
     document.addEventListener('click', function(e) {
       const dd = document.getElementById('notifDropdown');
       const btn = document.getElementById('notifBellBtn');
       if (dd && btn && !dd.contains(e.target) && !btn.contains(e.target)) {
-        dd.style.display = 'none';
+        dd.classList.remove('is-open');
       }
     });
 
-    // Auto-dismiss non-error flash banners after 5s
+    // Smooth auto-dismiss for non-error flash banners after 5s
     setTimeout(function() {
       document.querySelectorAll('.alert-success, .alert-info').forEach(function(el) {
-        el.style.transition = 'opacity 0.4s ease';
-        el.style.opacity = '0';
-        setTimeout(function() { el.remove(); }, 400);
+        el.classList.add('is-dismissing');
+        setTimeout(function() { el.remove(); }, 280);
       });
     }, 5000);
   </script>
