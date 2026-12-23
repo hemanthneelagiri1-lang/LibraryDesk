@@ -5,8 +5,9 @@ from dotenv import load_dotenv
 # Load environment variables from .env file
 load_dotenv()
 
+
 class Config:
-    """Application configuration parameters."""
+    """Base application configuration parameters."""
     SECRET_KEY = os.getenv("SECRET_KEY", "default-dev-secret-key-change-in-production")
     FLASK_ENV = os.getenv("FLASK_ENV", "production")
     DEBUG = os.getenv("FLASK_DEBUG", "0") == "1"
@@ -18,6 +19,7 @@ class Config:
     DB_USER = os.getenv("DB_USER", "root")
     DB_PASSWORD = os.getenv("DB_PASSWORD", "")
     DB_NAME = os.getenv("DB_NAME", "library_management")
+    DB_POOL_SIZE = int(os.getenv("DB_POOL_SIZE", 8))
 
     # Business Rules
     MAX_ACTIVE_BOOKS = int(os.getenv("MAX_ACTIVE_BOOKS", 3))
@@ -25,14 +27,37 @@ class Config:
     FINE_RATE_PER_DAY = Decimal(str(os.getenv("FINE_RATE_PER_DAY", "2.00")))
     RESERVATION_EXPIRY_HOURS = int(os.getenv("RESERVATION_EXPIRY_HOURS", 48))
 
-    # Session settings
+    # Upload & Request Limits
+    MAX_CONTENT_LENGTH = int(os.getenv("MAX_CONTENT_LENGTH", 4 * 1024 * 1024))  # 4 MB
+    UPLOAD_ROOT = os.getenv("UPLOAD_ROOT", "")
+
+    # Session Security
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
+    SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "0") == "1"
     PERMANENT_SESSION_LIFETIME = 86400  # 24 hours in seconds
+
+
+class ProductionConfig(Config):
+    """Hardened configuration for public HTTPS production deployment."""
+    DEBUG = False
+    FLASK_ENV = "production"
+    SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "1") == "1"
+    PREFERRED_URL_SCHEME = "https"
+
 
 class TestConfig(Config):
     """Configuration for automated testing."""
     TESTING = True
     DEBUG = True
+    SESSION_COOKIE_SECURE = False
     DB_NAME = os.getenv("TEST_DB_NAME", "library_management_test")
     SECRET_KEY = "test-secret-key-do-not-use-in-production"
+
+
+def get_config():
+    """Select active configuration class based on FLASK_ENV."""
+    env = os.getenv("FLASK_ENV", "development").strip().lower()
+    if env == "production":
+        return ProductionConfig
+    return Config

@@ -262,22 +262,29 @@ DEFAULT_LOAN_DAYS=14
 FINE_RATE_PER_DAY=2.00
 ```
 
-### Step 6: Create Administrator Account
+### Step 6: Run Safe Database Migrations & Seed Department Catalogue
+Apply idempotent schema migrations (preserves all existing records) and seed 400+ engineering books across 8 departments (`CSE`, `AI/DS`, `ECE`, `EEE`, `MECH`, `CIVIL`, `CHEM`, `IT`):
+```powershell
+.\.venv\Scripts\python.exe -m database.migrations
+.\.venv\Scripts\python.exe -m database.seed_department_books
+```
+
+### Step 7: Create Administrator Account
 Run the secure administrator creation utility:
 ```powershell
-python create_admin.py --username admin --name "Chief Librarian" --password admin123
+.\.venv\Scripts\python.exe create_admin.py --username admin --name "Chief Librarian" --password admin123
 ```
 
-### Step 7 (Optional): Seed Sample Institutional Data
-Populate realistic sample students, books, and circulation records:
+### Step 8 (Optional): Seed Sample Institutional Data
+Populate realistic sample students and circulation records:
 ```powershell
-python seed_data.py
+.\.venv\Scripts\python.exe seed_data.py
 ```
 
-### Step 8: Start the Web Server
+### Step 9: Start the Local Web Server
 Launch the Flask application:
 ```powershell
-python run.py
+.\.venv\Scripts\python.exe run.py
 ```
 Open your browser and navigate to:
 **`http://127.0.0.1:5000/`**
@@ -286,27 +293,82 @@ Open your browser and navigate to:
 
 ## 8. Automated Test Suite Execution
 
-Execute the full suite of automated unit and integration tests using `pytest`:
+Execute the full suite of 37 automated unit, security, reservation, and integration tests using `pytest`:
 
 ```powershell
-.\.venv\Scripts\pytest.exe -v
+.\.venv\Scripts\python.exe -m pytest -v
 ```
 
 The test suite covers:
-- **`tests/test_fines.py`**: Validates due-date math, exact-date returns, 1-day, 5-day, 10-day overdue fine calculations, configurable fine rates, and Decimal financial precision.
-- **`tests/test_loan_rules.py`**: Verifies maximum 3-book borrowing limit, duplicate loan rejection, physical stock decrements and increments, repeat return rejections, re-issuance after return, and partial/full fine payments.
-- **`tests/test_validations.py`**: Tests missing mandatory fields, invalid email and phone regexes, invalid year of study, and invalid copy counts.
-- **`tests/test_auth.py`**: Tests password hashing with scrypt, hash verification, and authentication redirects on protected routes.
+- **`tests/test_auth.py`**: Password hashing (`scrypt`), hash verification, and unauthenticated route redirects.
+- **`tests/test_rbac_student_auth.py`**: Student self-registration, duplicate rejection, student login, and strict staff vs. student RBAC enforcement (`403` isolation).
+- **`tests/test_student_portal.py`**: Student profile updates, magic-byte validated photo uploads, and per-student dashboard isolation.
+- **`tests/test_reservations.py`**: Advance reservations, FIFO waiting queue, return-to-queue allocation, cancellation, and 48-hour expiry handling.
+- **`tests/test_catalogue_and_covers.py`**: 50+ genuine titles per department (8 departments), idempotent seeding, and book cover/fallback resolution.
+- **`tests/test_production_and_ui.py`**: `/health` endpoint, HTTP security headers, `ProductionConfig` hardening, SQL-safe sorting, payment pagination, and dashboard analytics/topbar rendering.
+- **`tests/test_fines.py`**: Due-date math, exact/overdue fine calculations, configurable rates, and `Decimal` precision.
+- **`tests/test_loan_rules.py`**: Max 3 active books, duplicate loan prevention, stock consistency, returns, and fine payment workflows.
+- **`tests/test_validations.py`**: Server-side student and book input validations.
 
 ---
 
-## 9. Security & Error Handling
+## 9. Production Deployment Guide (Public HTTPS URL)
 
-- **Credential Safety**: Plaintext passwords are never stored. Passwords are cryptographically salted and hashed using scrypt.
-- **SQL Injection Prevention**: All queries across models and services use strictly parameterized queries (`%s` placeholders). No user input is ever concatenated into SQL strings.
-- **CSRF Protection**: All state-modifying requests (`POST`, `PUT`, `DELETE`) require a valid session CSRF token.
-- **Formula Injection Safeguards**: CSV exports sanitize spreadsheet cells starting with `=`, `+`, `-`, `@`, `\t`, or `\r` to prevent remote code execution in spreadsheet software.
-- **Standard HTTP Errors**: Graceful, styled error templates for 403 (Forbidden / CSRF Failure), 404 (Not Found), and 500 (Internal Server Error) without exposing technical stack traces or database connection strings.
+LibraryDesk is production-ready with **Gunicorn** (`Procfile`), **Render Blueprint** (`render.yaml`), `ProxyFix` HTTPS support, MySQL connection pooling (`DB_POOL_SIZE`), and a `/health` readiness endpoint.
+
+### Step 1: Provision Managed MySQL Database
+1. Create a managed MySQL 8.0+ database (e.g., **Aiven for MySQL**, **DigitalOcean Managed MySQL**, **AWS RDS**, or **Railway MySQL**).
+2. Note the host, port, database name (`library_management`), username, and password.
+
+### Step 2: Safely Migrate Schema & Transfer Existing Records
+> **Never reset or overwrite your local database.** Export only from local and import into the hosted MySQL server:
+```powershell
+# 1. Export your local database safely (read-only dump)
+mysqldump -h localhost -u root -p --single-transaction --routines --triggers library_management > library_backup.sql
+
+# 2. Import into your hosted MySQL database
+mysql -h <HOSTED_DB_HOST> -P <HOSTED_DB_PORT> -u <HOSTED_DB_USER> -p <HOSTED_DB_NAME> < library_backup.sql
+```
+Alternatively, point `.env` or your shell variables to the hosted DB and run idempotent migrations:
+```powershell
+.\.venv\Scripts\python.exe -m database.migrations
+.\.venv\Scripts\python.exe -m database.seed_department_books
+```
+
+### Step 3: Push Code to GitHub (Never Commit `.env`)
+Verify `.gitignore` excludes `.env`, `.venv/`, and `__pycache__/`, then push the repository to GitHub.
+
+### Step 4: Deploy to Render (or Railway / Heroku)
+1. In **Render**, click **New + -> Blueprint** (or **Web Service**) and connect your GitHub repository (`render.yaml` is pre-configured).
+2. Configure the following **Environment Variables** in Render:
+   - `FLASK_ENV=production`
+   - `FLASK_DEBUG=0`
+   - `SESSION_COOKIE_SECURE=1`
+   - `SECRET_KEY=<generate-strong-random-hex>`
+   - `DB_HOST=<hosted-mysql-host>`
+   - `DB_PORT=<hosted-mysql-port>`
+   - `DB_USER=<hosted-mysql-user>`
+   - `DB_PASSWORD=<hosted-mysql-password>`
+   - `DB_NAME=library_management`
+   - `DB_POOL_SIZE=8`
+   - `UPLOAD_ROOT=/var/data/uploads` (optional: attach a Render Persistent Disk at `/var/data` for uploaded profile/cover photos)
+3. Deploy the service. Render runs:
+   - Build: `pip install -r requirements.txt`
+   - Start: `gunicorn --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 60 app:app`
+4. Verify the deployment by visiting:
+   - `https://<your-service>.onrender.com/health` → expects `{"status": "ok", "database": "connected"}`
+   - `https://<your-service>.onrender.com/login` → opens the live HTTPS LibraryDesk portal.
+
+---
+
+## 10. Security & Error Handling
+
+- **Credential Safety**: Plaintext passwords are never stored. Passwords are cryptographically salted and hashed using `scrypt`.
+- **SQL Injection Prevention**: All queries across models and services use strictly parameterized queries (`%s` placeholders) and allowlisted sort columns.
+- **Role-Based Access Control**: Staff routes enforce `@staff_required`; student routes enforce `@student_required` and strict `student_id` session scoping.
+- **CSRF & HTTP Security Headers**: Global CSRF validation on all state-modifying requests plus `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy`, `HttpOnly` / `SameSite=Lax` / `Secure` session cookies, and 4 MB `MAX_CONTENT_LENGTH`.
+- **Secure File Uploads**: Profile and cover uploads validate file extension, size limit, and image magic bytes (`PNG`, `JPEG`, `WEBP`).
+- **Formula Injection Safeguards**: CSV exports sanitize cells starting with `=`, `+`, `-`, `@`, `\t`, or `\r`.
 
 ---
 

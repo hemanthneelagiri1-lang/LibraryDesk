@@ -55,8 +55,17 @@
       <option value="out_of_stock" {{ 'selected' if availability == 'out_of_stock' else '' }}>All Copies Issued</option>
     </select>
   </div>
+  <div style="min-width: 150px;">
+    <select name="sort" class="form-select">
+      <option value="title_asc" {{ 'selected' if sort == 'title_asc' else '' }}>Sort: Title A–Z</option>
+      <option value="title_desc" {{ 'selected' if sort == 'title_desc' else '' }}>Sort: Title Z–A</option>
+      <option value="avail_desc" {{ 'selected' if sort == 'avail_desc' else '' }}>Most Available</option>
+      <option value="year_desc" {{ 'selected' if sort == 'year_desc' else '' }}>Publication Year</option>
+      <option value="newest" {{ 'selected' if sort == 'newest' else '' }}>Recently Added</option>
+    </select>
+  </div>
   <button type="submit" class="btn btn-dark btn-sm">Filter</button>
-  {% if search or category or department or availability %}
+  {% if search or category or department or availability or (sort and sort != 'title_asc') %}
     <a href="{{ url_for('books.index') }}" class="btn btn-secondary btn-sm">Reset</a>
   {% endif %}
 </form>

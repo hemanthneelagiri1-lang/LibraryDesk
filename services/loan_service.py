@@ -258,18 +258,24 @@ class LoanService:
 
     @staticmethod
     def get_loans(status=None, search=None, start_date=None, end_date=None, limit=20, offset=0, config_class=None):
-        """Retrieve paginated loans with dynamic filters."""
+        """Retrieve paginated loans with dynamic filters (single aggregated query, no N+1)."""
         query = """
             SELECT l.*,
                    s.student_code, s.full_name AS student_name, s.department AS student_dept,
                    b.title AS book_title, b.author AS book_author, b.isbn AS book_isbn,
                    u1.full_name AS issued_by_name,
-                   u2.full_name AS returned_by_name
+                   u2.full_name AS returned_by_name,
+                   COALESCE(fp.total_paid, 0.00) AS agg_paid
             FROM loans l
             JOIN students s ON l.student_id = s.id
             JOIN books b ON l.book_id = b.id
             LEFT JOIN users u1 ON l.issued_by = u1.id
             LEFT JOIN users u2 ON l.returned_by = u2.id
+            LEFT JOIN (
+                SELECT loan_id, COALESCE(SUM(amount), 0.00) AS total_paid
+                FROM fine_payments
+                GROUP BY loan_id
+            ) fp ON fp.loan_id = l.id
             WHERE 1=1
         """
         count_query = """
@@ -330,9 +336,7 @@ class LoanService:
                     row["overdue_days"] = FineService.calculate_overdue_days(None, row["due_date"])
                     row["current_fine"] = FineService.calculate_fine(None, row["due_date"])
 
-                # Calculate paid and outstanding
-                cursor.execute("SELECT COALESCE(SUM(amount), 0.00) AS total_paid FROM fine_payments WHERE loan_id = %s", (row["id"],))
-                paid_amt = Decimal(str(cursor.fetchone()["total_paid"]))
+                paid_amt = Decimal(str(row.get("agg_paid", "0.00")))
                 row["paid_amount"] = paid_amt
                 row["outstanding_balance"] = max(Decimal("0.00"), row["current_fine"] - paid_amt)
 
@@ -428,6 +432,46 @@ class LoanService:
             """)
             recent_payments = cursor.fetchall()
 
+            # Pending reservations & breakdown (real DB counts for dashboard & charts)
+            cursor.execute("""
+                SELECT
+                    SUM(CASE WHEN status = 'READY_FOR_PICKUP' THEN 1 ELSE 0 END) AS ready_reservations,
+                    SUM(CASE WHEN status = 'QUEUED' THEN 1 ELSE 0 END) AS queued_reservations
+                FROM reservations
+                WHERE status IN ('READY_FOR_PICKUP', 'QUEUED')
+            """)
+            res_counts = cursor.fetchone() or {}
+            ready_reservations = int(res_counts.get("ready_reservations") or 0)
+            queued_reservations = int(res_counts.get("queued_reservations") or 0)
+            pending_reservations = ready_reservations + queued_reservations
+
+            cursor.execute("SELECT COUNT(*) AS returned_loans FROM loans WHERE status = 'RETURNED'")
+            returned_loans = int(cursor.fetchone()["returned_loans"] or 0)
+
+            cursor.execute("""
+                SELECT department,
+                       COUNT(*) AS title_count,
+                       COALESCE(SUM(total_copies), 0) AS total_copies,
+                       COALESCE(SUM(available_copies), 0) AS available_copies
+                FROM books
+                WHERE is_active = 1 AND department IS NOT NULL AND department != ''
+                GROUP BY department
+                ORDER BY department ASC
+            """)
+            dept_rows = cursor.fetchall()
+            dept_chart_data = {
+                "labels": [r["department"] for r in dept_rows],
+                "titles": [int(r["title_count"]) for r in dept_rows],
+                "available": [int(r["available_copies"]) for r in dept_rows],
+                "borrowed": [max(0, int(r["total_copies"]) - int(r["available_copies"])) for r in dept_rows],
+            }
+
+            active_on_time = max(0, (active_loans or 0) - (overdue_loans or 0))
+            circulation_chart_data = {
+                "labels": ["Active (On Time)", "Overdue", "Returned", "Ready Pickup", "FIFO Queued"],
+                "values": [active_on_time, overdue_loans or 0, returned_loans, ready_reservations, queued_reservations],
+            }
+
             return {
                 "total_titles": book_stats["total_titles"] or 0,
                 "total_copies": book_stats["total_copies"] or 0,
@@ -436,10 +480,15 @@ class LoanService:
                 "registered_students": registered_students or 0,
                 "active_loans": active_loans or 0,
                 "overdue_loans": overdue_loans or 0,
+                "pending_reservations": pending_reservations,
+                "ready_reservations": ready_reservations,
+                "queued_reservations": queued_reservations,
                 "fines_assessed": total_fines_assessed,
                 "fines_collected": fines_collected,
                 "outstanding_balance": outstanding_balance,
                 "recent_transactions": recent_transactions,
                 "overdue_summary": overdue_summary,
-                "recent_payments": recent_payments
+                "recent_payments": recent_payments,
+                "dept_chart_data": dept_chart_data,
+                "circulation_chart_data": circulation_chart_data,
             }

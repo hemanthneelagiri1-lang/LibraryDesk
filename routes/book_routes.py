@@ -17,6 +17,7 @@ def index():
     department = request.args.get("department", "").strip()
     availability = request.args.get("availability", "").strip()
     status_filter = request.args.get("status", "")
+    sort = request.args.get("sort", "title_asc").strip()
 
     is_active = None
     if status_filter == "active":
@@ -30,6 +31,7 @@ def index():
         department=department,
         availability=availability,
         is_active=is_active,
+        sort=sort,
         limit=limit,
         offset=offset
     )
@@ -50,7 +52,8 @@ def index():
         category=category,
         department=department,
         availability=availability,
-        status_filter=status_filter
+        status_filter=status_filter,
+        sort=sort,
     )
 
 @book_bp.route("/add", methods=["GET", "POST"])

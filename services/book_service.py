@@ -34,8 +34,16 @@ class BookService:
 
         return True, ""
 
+    SORT_OPTIONS = {
+        "title_asc": "title ASC",
+        "title_desc": "title DESC",
+        "year_desc": "publication_year DESC, title ASC",
+        "avail_desc": "available_copies DESC, title ASC",
+        "newest": "id DESC",
+    }
+
     @staticmethod
-    def get_books(search_query=None, category=None, department=None, availability=None, is_active=None, limit=15, offset=0, config_class=None):
+    def get_books(search_query=None, category=None, department=None, availability=None, is_active=None, sort="title_asc", limit=15, offset=0, config_class=None):
         """Retrieve paginated and filtered book catalog."""
         query = "SELECT * FROM books WHERE 1=1"
         count_query = "SELECT COUNT(*) AS total FROM books WHERE 1=1"
@@ -75,7 +83,8 @@ class BookService:
             params.append(1 if is_active else 0)
             count_params.append(1 if is_active else 0)
 
-        query += " ORDER BY title ASC LIMIT %s OFFSET %s"
+        order_clause = BookService.SORT_OPTIONS.get(sort, "title ASC")
+        query += f" ORDER BY {order_clause} LIMIT %s OFFSET %s"
         params.extend([limit, offset])
 
         with get_db_cursor(commit=False, dictionary=True, config_class=config_class) as (cursor, _):

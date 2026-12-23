@@ -27,11 +27,11 @@
     width: 40px;
     height: 40px;
     border-radius: var(--radius-md);
-    background: linear-gradient(135deg, var(--vista-blue), #6688e0);
+    background: var(--looop-primary);
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--blue-oxford);
+    color: #FFFFFF;
     flex-shrink: 0;
 }
 
@@ -94,13 +94,13 @@
 }
 
 .sidebar-nav-link.active {
-    background-color: var(--vista-blue);
-    color: var(--blue-oxford);
+    background-color: var(--looop-primary);
+    color: #FFFFFF;
     font-weight: 600;
 }
 
 .sidebar-nav-link.active svg {
-    stroke: var(--blue-oxford);
+    stroke: #FFFFFF;
 }
 
 .sidebar-footer {
@@ -205,17 +205,18 @@
 }
 
 .btn-primary {
-    background-color: var(--vista-blue);
-    color: var(--blue-oxford);
-    border-color: var(--vista-blue);
-    box-shadow: 0 2px 4px rgba(146, 172, 255, 0.25);
+    background-color: var(--looop-primary);
+    color: #FFFFFF;
+    border-color: var(--looop-primary);
+    box-shadow: 0 2px 6px rgba(15, 175, 131, 0.28);
 }
 
 .btn-primary:hover {
-    background-color: var(--vista-blue-hover);
-    color: var(--blue-oxford);
+    background-color: var(--looop-dark);
+    color: #FFFFFF;
+    border-color: var(--looop-dark);
     transform: translateY(-1px);
-    box-shadow: 0 4px 8px rgba(146, 172, 255, 0.35);
+    box-shadow: 0 4px 10px rgba(8, 118, 83, 0.32);
 }
 
 .btn-dark {
@@ -750,4 +751,101 @@
         padding: 1rem !important;
         max-width: 100% !important;
     }
+}
+
+/* --- LOOOP-INSPIRED SAAS POLISH, CHARTS & CATALOGUE CARDS --- */
+.card {
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.stat-card:hover {
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+}
+
+.dashboard-split-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.charts-grid {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.chart-canvas-wrap {
+    position: relative;
+    height: 270px;
+    width: 100%;
+}
+
+.catalogue-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+    gap: 1.15rem;
+}
+
+.book-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-lg);
+    padding: 1.1rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.9rem;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+}
+
+.book-card:hover {
+    box-shadow: var(--shadow-md);
+    border-color: var(--vista-blue);
+    transform: translateY(-2px);
+}
+
+.book-card-top {
+    display: flex;
+    gap: 0.9rem;
+    align-items: flex-start;
+}
+
+.book-card-cover {
+    width: 68px;
+    height: 94px;
+    border-radius: 6px;
+    object-fit: cover;
+    border: 1px solid var(--border-light);
+    flex-shrink: 0;
+}
+
+.badge-primary {
+    background-color: var(--vista-blue-light);
+    color: var(--blue-oxford);
+    border: 1px solid var(--vista-blue-border);
+}
+
+.badge-success {
+    background-color: rgba(16, 185, 129, 0.12);
+    color: #065f46;
+}
+
+.badge-warning {
+    background-color: rgba(245, 158, 11, 0.14);
+    color: #92400e;
+}
+
+.badge-danger {
+    background-color: #FEF3F2;
+    color: #B42318;
+    border: 1px solid #FECDCA;
+}
+
+.badge-secondary {
+    background-color: #F1F5F9;
+    color: #334155;
 }

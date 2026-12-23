@@ -1,15 +1,42 @@
+import logging
 import os
 from decimal import Decimal
 from datetime import date, datetime
-from flask import Flask, render_template, request, session, url_for
-from config import Config
+from flask import Flask, jsonify, render_template, request, session, url_for
+from werkzeug.middleware.proxy_fix import ProxyFix
+from config import Config, get_config
+from database.connection import get_db_cursor
 from utils.security import generate_csrf_token, validate_csrf
-from routes import auth_bp, dashboard_bp, student_bp, book_bp, loan_bp, report_bp, student_portal_bp
+from routes import (
+    auth_bp,
+    dashboard_bp,
+    student_bp,
+    book_bp,
+    loan_bp,
+    report_bp,
+    student_portal_bp,
+)
 
-def create_app(config_class=Config):
+
+def create_app(config_class=None):
     """Application factory for LibraryDesk."""
+    if config_class is None:
+        config_class = get_config()
+
     app = Flask(__name__)
     app.config.from_object(config_class)
+
+    # Respect reverse proxy headers (Render, Railway, Nginx) for HTTPS scheme & client IP
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
+
+    # Structured production logging
+    if not app.debug and not app.testing:
+        logging.basicConfig(
+            level=logging.INFO,
+            format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+        )
+        if app.config.get("SECRET_KEY") == "default-dev-secret-key-change-in-production":
+            app.logger.warning("SECRET_KEY is using the default development fallback. Set SECRET_KEY in environment!")
 
     # Register blueprints
     app.register_blueprint(auth_bp)
@@ -20,13 +47,32 @@ def create_app(config_class=Config):
     app.register_blueprint(report_bp)
     app.register_blueprint(student_portal_bp)
 
+    # Health check endpoint for hosting providers (Render, Railway, uptime monitors)
+    @app.route("/health")
+    def health_check():
+        try:
+            with get_db_cursor(commit=False, dictionary=True, config_class=config_class) as (cursor, _):
+                cursor.execute("SELECT 1 AS ok")
+                cursor.fetchone()
+            return jsonify({"status": "ok", "database": "connected"}), 200
+        except Exception:
+            return jsonify({"status": "degraded", "database": "unavailable"}), 503
+
     # Global CSRF validation before each state-modifying request
     @app.before_request
     def before_request_security():
-        # Exclude when testing with testing flag enabled
         if app.config.get("TESTING"):
             return
         validate_csrf()
+
+    # HTTP Security Headers on every response
+    @app.after_request
+    def add_security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        return response
 
     # Template Context Processors & Helpers
     @app.template_global("page_url")
@@ -50,7 +96,7 @@ def create_app(config_class=Config):
                 "profile_image": session.get("profile_image"),
             } if is_logged_in else None,
             "app_name": "LibraryDesk",
-            "today_date": date.today()
+            "today_date": date.today(),
         }
 
     # Custom Jinja2 Filters
@@ -79,18 +125,27 @@ def create_app(config_class=Config):
     # HTTP Error Handlers
     @app.errorhandler(403)
     def forbidden_error(error):
-        description = getattr(error, 'description', "You do not have permission to access this resource or CSRF validation failed.")
+        description = getattr(
+            error,
+            "description",
+            "You do not have permission to access this resource or CSRF validation failed.",
+        )
         return render_template("errors/403.html", error_message=description), 403
 
     @app.errorhandler(404)
     def not_found_error(error):
         return render_template("errors/404.html"), 404
 
+    @app.errorhandler(413)
+    def payload_too_large_error(error):
+        return render_template("errors/403.html", error_message="Uploaded file exceeds the maximum allowed request size (4 MB)."), 413
+
     @app.errorhandler(500)
     def internal_server_error(error):
         return render_template("errors/500.html"), 500
 
     return app
+
 
 app = create_app()
 

@@ -218,3 +218,37 @@ class FineService:
         with get_db_cursor(commit=False, dictionary=True, config_class=config_class) as (cursor, _):
             cursor.execute(query, params)
             return cursor.fetchall()
+
+    @staticmethod
+    def get_payments_paginated(limit=20, offset=0, student_search=None, config_class=None):
+        """Retrieve paginated fine payments along with total count."""
+        base_from = """
+            FROM fine_payments p
+            LEFT JOIN users u ON p.received_by = u.id
+            JOIN loans l ON p.loan_id = l.id
+            JOIN students s ON l.student_id = s.id
+            JOIN books b ON l.book_id = b.id
+            WHERE 1=1
+        """
+        params = []
+        if student_search and student_search.strip():
+            base_from += " AND (s.student_code LIKE %s OR s.full_name LIKE %s OR p.receipt_number LIKE %s) "
+            pat = f"%{student_search.strip()}%"
+            params.extend([pat, pat, pat])
+
+        count_q = f"SELECT COUNT(*) AS total {base_from}"
+        data_q = f"""
+            SELECT p.id, p.loan_id, p.amount, p.payment_date, p.payment_method,
+                   p.receipt_number, p.notes,
+                   u.full_name AS received_by_name,
+                   s.student_code, s.full_name AS student_name,
+                   b.title AS book_title
+            {base_from}
+            ORDER BY p.payment_date DESC
+            LIMIT %s OFFSET %s
+        """
+        with get_db_cursor(commit=False, dictionary=True, config_class=config_class) as (cursor, _):
+            cursor.execute(count_q, tuple(params))
+            total = cursor.fetchone()["total"]
+            cursor.execute(data_q, tuple(params + [limit, offset]))
+            return cursor.fetchall(), total

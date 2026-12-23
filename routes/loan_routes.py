@@ -43,8 +43,8 @@ def issue_book():
     pre_student_id = request.args.get("selected_student", type=int)
     pre_book_id = request.args.get("selected_book", type=int)
 
-    students, _ = StudentService.get_students(is_active=True, limit=200)
-    books, _ = BookService.get_books(availability="available", is_active=True, limit=200)
+    students, _ = StudentService.get_students(is_active=True, limit=500)
+    books, _ = BookService.get_books(availability="available", is_active=True, limit=1000)
 
     # Calculate preview due date
     preview_due_date = FineService.calculate_due_date(date.today())
@@ -141,7 +141,8 @@ def fines_overview():
     offset = (page - 1) * limit
     search = request.args.get("search", "").strip()
 
-    payments = FineService.get_all_payments(limit=limit, offset=offset, student_search=search)
+    payments, total = FineService.get_payments_paginated(limit=limit, offset=offset, student_search=search)
+    total_pages = (total + limit - 1) // limit if total > 0 else 1
     metrics = LoanService.get_dashboard_metrics()
 
     return render_template(
@@ -151,7 +152,9 @@ def fines_overview():
         fines_collected=metrics["fines_collected"],
         outstanding_balance=metrics["outstanding_balance"],
         search=search,
-        page=page
+        page=page,
+        total=total,
+        total_pages=total_pages,
     )
 
 @loan_bp.route("/fines/pay/<int:loan_id>", methods=["GET", "POST"])

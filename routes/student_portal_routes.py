@@ -104,12 +104,14 @@ def catalogue():
     search = request.args.get("search", "").strip()
     category = request.args.get("category", "").strip()
     department = request.args.get("department", "").strip()
+    sort = request.args.get("sort", "title_asc").strip()
 
     books, total = BookService.get_books(
         search_query=search,
         category=category,
         department=department,
         is_active=True,
+        sort=sort,
         limit=limit,
         offset=offset,
     )
@@ -129,6 +131,7 @@ def catalogue():
         search=search,
         category=category,
         department=department,
+        sort=sort,
     )
 
 

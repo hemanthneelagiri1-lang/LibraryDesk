@@ -4,23 +4,27 @@
 {% block page_title %}My Library Dashboard{% endblock %}
 
 {% block content %}
-<div class="card" style="padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+<div class="card" style="padding: 1.4rem 1.6rem; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; border-left: 4px solid var(--looop-primary);">
   <div style="display: flex; align-items: center; gap: 1rem;">
     {% if profile.student.profile_image %}
-    <img src="{{ url_for('static', filename=profile.student.profile_image) }}" alt="Profile Photo" style="width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 2px solid var(--vista-blue);">
+    <img src="{{ url_for('static', filename=profile.student.profile_image) }}" alt="Profile Photo" style="width: 58px; height: 58px; border-radius: 50%; object-fit: cover; border: 2px solid var(--looop-primary);">
     {% else %}
-    <div style="width: 56px; height: 56px; border-radius: 50%; background: var(--vista-blue); color: var(--blue-oxford); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.25rem;">
+    <div style="width: 58px; height: 58px; border-radius: 50%; background: var(--looop-mint); color: var(--looop-deep); border: 1px solid var(--vista-blue-border); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.3rem;">
       {{ profile.student.full_name[:1] }}
     </div>
     {% endif %}
     <div>
-      <h2 style="font-size: 1.15rem; color: var(--blue-oxford); margin: 0;">Welcome, {{ profile.student.full_name }}</h2>
-      <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0.25rem 0 0;">
+      <h2 style="font-size: 1.2rem; color: var(--looop-navy); margin: 0;">Welcome, {{ profile.student.full_name }}</h2>
+      <p style="font-size: 0.86rem; color: var(--looop-muted); margin: 0.25rem 0 0;">
         Student Code: <strong>{{ profile.student.student_code }}</strong> &bull; Department: <strong>{{ profile.student.department }}</strong> &bull; Year {{ profile.student.year_of_study }}
       </p>
     </div>
   </div>
-  <a href="{{ url_for('student_portal.profile') }}" class="btn btn-secondary">Edit Profile &amp; Photo</a>
+  <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+    <a href="{{ url_for('student_portal.catalogue') }}" class="btn btn-primary btn-sm">Browse &amp; Reserve Books</a>
+    <a href="{{ url_for('student_portal.reservations') }}" class="btn btn-dark btn-sm">My Reservations</a>
+    <a href="{{ url_for('student_portal.profile') }}" class="btn btn-secondary btn-sm">Edit Profile &amp; Photo</a>
+  </div>
 </div>
 
 <div class="metrics-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">

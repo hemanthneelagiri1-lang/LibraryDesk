@@ -182,6 +182,16 @@ def run_migrations(config_class=None):
             conn.commit()
             record_applied(v4, "Add department and cover_image columns to books table")
 
+        # Migration 005: Performance indexes for circulation and department queries
+        v5 = "005_performance_indexes"
+        if not is_applied(v5):
+            if not _index_exists(cursor, db_name, "loans", "idx_loans_status_due"):
+                cursor.execute("ALTER TABLE loans ADD INDEX idx_loans_status_due (status, due_date)")
+            if not _index_exists(cursor, db_name, "books", "idx_books_dept_active"):
+                cursor.execute("ALTER TABLE books ADD INDEX idx_books_dept_active (department, is_active)")
+            conn.commit()
+            record_applied(v5, "Add composite indexes for loan status/due_date and book department/is_active")
+
         return applied
     except Exception as e:
         conn.rollback()

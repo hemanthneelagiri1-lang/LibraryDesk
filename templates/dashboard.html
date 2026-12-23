@@ -141,10 +141,52 @@
       <span class="stat-label">Outstanding Fine Balance</span>
     </div>
   </div>
+
+  <!-- Pending Reservations -->
+  <a href="{{ url_for('loans.reservations') }}" class="card stat-card" style="text-decoration: none;">
+    <div class="stat-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+        <line x1="16" y1="2" x2="16" y2="6"></line>
+        <line x1="8" y1="2" x2="8" y2="6"></line>
+        <line x1="3" y1="10" x2="21" y2="10"></line>
+      </svg>
+    </div>
+    <div class="stat-details">
+      <span class="stat-value">{{ metrics.pending_reservations }}</span>
+      <span class="stat-label">Pending Reservations ({{ metrics.ready_reservations }} pickup / {{ metrics.queued_reservations }} queued)</span>
+    </div>
+  </a>
+</div>
+
+<!-- 1.5 Real-Data Analytics Charts -->
+<div class="charts-grid">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Department-Wise Book Inventory</span>
+      <a href="{{ url_for('books.index') }}" class="btn btn-sm btn-secondary">Explore Catalogue</a>
+    </div>
+    <div class="card-body">
+      <div class="chart-canvas-wrap">
+        <canvas id="deptInventoryChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Circulation &amp; Reservation Status</span>
+      <a href="{{ url_for('loans.history') }}" class="btn btn-sm btn-secondary">Loan Log</a>
+    </div>
+    <div class="card-body">
+      <div class="chart-canvas-wrap">
+        <canvas id="circulationStatusChart"></canvas>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- 2. Dual Column Layout: Overdue Alerts & Recent Activity -->
-<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem;">
+<div class="dashboard-split-grid">
   <!-- Overdue Book Summary -->
   <div class="card">
     <div class="card-header">
@@ -293,4 +335,70 @@
     {% endif %}
   </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    if (typeof Chart === 'undefined') return;
+    const deptData = {{ metrics.dept_chart_data | tojson }};
+    const circData = {{ metrics.circulation_chart_data | tojson }};
+
+    const deptCtx = document.getElementById('deptInventoryChart');
+    if (deptCtx && deptData.labels && deptData.labels.length) {
+      new Chart(deptCtx, {
+        type: 'bar',
+        data: {
+          labels: deptData.labels,
+          datasets: [
+            {
+              label: 'Available Copies',
+              data: deptData.available,
+              backgroundColor: '#0FAF83',
+              borderRadius: 6
+            },
+            {
+              label: 'Borrowed / Held',
+              data: deptData.borrowed,
+              backgroundColor: '#064734',
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom' } },
+          scales: {
+            x: { stacked: true, grid: { display: false } },
+            y: { stacked: true, beginAtZero: true }
+          }
+        }
+      });
+    }
+
+    const circCtx = document.getElementById('circulationStatusChart');
+    if (circCtx && circData.labels) {
+      new Chart(circCtx, {
+        type: 'doughnut',
+        data: {
+          labels: circData.labels,
+          datasets: [{
+            data: circData.values,
+            backgroundColor: ['#0FAF83', '#B42318', '#667085', '#064734', '#F59E0B'],
+            borderWidth: 2,
+            borderColor: '#FFFFFF'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '62%',
+          plugins: { legend: { position: 'bottom' } }
+        }
+      });
+    }
+  });
+</script>
 {% endblock %}
