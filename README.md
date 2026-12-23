@@ -1,8 +1,8 @@
 # LibraryDesk — Library Book Issue, Return & Fine Management System
 
-> **A 100% complete, fully functional, professional institutional Library Management System for college libraries.**  
-> Designed and engineered for B.Tech Computer Science & Engineering (CSE) academic submission and local institutional demonstration.
+> A modern, secure, and feature-rich Library Management System designed to simplify and digitize college library operations.
 
+Built with Python, Flask, and MySQL, LibraryDesk streamlines book circulation, student management, reservations, fine payments, QR-based book tracking, digital resources, and library analytics through an intuitive web interface.
 ---
 
 ## 1. Project Overview & Objectives
