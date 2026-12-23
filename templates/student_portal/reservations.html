@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+
+{% block title %}My Reservations{% endblock %}
+{% block page_title %}My Book Reservations &amp; Queue{% endblock %}
+
+{% block content %}
+<div class="card" style="padding: 1.5rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.75rem;">
+    <h2 style="font-size: 1.1rem; color: var(--blue-oxford); margin: 0;">Reservation &amp; Waitlist Status</h2>
+    <a href="{{ url_for('student_portal.catalogue') }}" class="btn btn-primary">Browse &amp; Reserve Books</a>
+  </div>
+
+  {% if reservations %}
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Book Title</th>
+          <th>Reserved On</th>
+          <th>Status</th>
+          <th>Queue / Pickup Window</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reservations %}
+        <tr>
+          <td>
+            <strong>{{ r.book_title }}</strong><br>
+            <small style="color: var(--text-muted);">{{ r.book_author }} &bull; Shelf: {{ r.shelf_location }}</small>
+          </td>
+          <td>{{ r.reserved_at|format_date('%d %b %Y %H:%M') }}</td>
+          <td>
+            {% if r.status == 'READY_FOR_PICKUP' %}
+            <span class="badge badge-success">Ready for Pickup</span>
+            {% elif r.status == 'QUEUED' %}
+            <span class="badge badge-warning">In FIFO Queue</span>
+            {% elif r.status == 'FULFILLED' %}
+            <span class="badge badge-primary">Fulfilled (Issued)</span>
+            {% elif r.status == 'CANCELLED' %}
+            <span class="badge badge-secondary">Cancelled</span>
+            {% else %}
+            <span class="badge badge-danger">Expired</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if r.status == 'READY_FOR_PICKUP' %}
+            Expires: <strong>{{ r.expires_at|format_date('%d %b %Y %H:%M') }}</strong>
+            {% elif r.status == 'QUEUED' %}
+            Queue Position: <strong>#{{ r.queue_position }}</strong>
+            {% else %}
+            —
+            {% endif %}
+          </td>
+          <td>
+            {% if r.status in ('QUEUED', 'READY_FOR_PICKUP') %}
+            <form action="{{ url_for('student_portal.cancel_reservation', reservation_id=r.id) }}" method="POST" style="display: inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-danger" style="padding: 0.4rem 0.8rem; font-size: 0.82rem;">Cancel</button>
+            </form>
+            {% else %}
+            <span style="color: var(--text-muted); font-size: 0.85rem;">Closed</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p style="color: var(--text-muted);">You have no reservations yet. Browse the catalogue to reserve a book.</p>
+  {% endif %}
+</div>
+{% endblock %}
+

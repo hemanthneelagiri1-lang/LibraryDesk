@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+
+{% block title %}Return Book{% endblock %}
+{% block page_title %}Process Book Return{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-title">
+    <h1>Return Book Workflow</h1>
+    <span class="page-header-subtitle">Inspect active borrowings, compute overdue fines, and return copies into inventory</span>
+  </div>
+  <a href="{{ url_for('loans.history', status='ACTIVE') }}" class="btn btn-secondary">Active Circulation</a>
+</div>
+
+<!-- Search Active Loans Filter -->
+<form method="GET" action="{{ url_for('loans.return_workflow') }}" class="filter-bar">
+  <div class="filter-input-wrapper">
+    <input type="text" name="search" class="form-control" placeholder="Search by student name, code, book title..." value="{{ search }}">
+  </div>
+  <button type="submit" class="btn btn-dark btn-sm">Search</button>
+  {% if search %}
+    <a href="{{ url_for('loans.return_workflow') }}" class="btn btn-secondary btn-sm">Reset</a>
+  {% endif %}
+</form>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Active Loans Pending Return ({{ total }})</span>
+    <span style="font-size: 0.85rem; color: var(--text-muted);">Current Date: {{ today | format_date }} &bull; Rate: ₹2/overdue day</span>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    {% if active_loans %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Borrower Student</th>
+              <th>Book Title & Author</th>
+              <th>Issue Date</th>
+              <th>Due Date</th>
+              <th>Overdue Days</th>
+              <th>Live Fine Estimate</th>
+              <th style="text-align: right;">Process Return</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for loan in active_loans %}
+              <tr>
+                <td>
+                  <strong>{{ loan.student_name }}</strong><br>
+                  <small style="color: var(--text-muted);">{{ loan.student_code }} &bull; {{ loan.student_dept }}</small>
+                </td>
+                <td>
+                  <strong>{{ loan.book_title }}</strong><br>
+                  <small style="color: var(--text-muted);">{{ loan.book_author }} &bull; ISBN: {{ loan.book_isbn or 'N/A' }}</small>
+                </td>
+                <td>{{ loan.issue_date | format_date }}</td>
+                <td>{{ loan.due_date | format_date }}</td>
+                <td>
+                  {% if loan.overdue_days > 0 %}
+                    <span class="badge badge-overdue">
+                      {{ loan.overdue_days }} Days Late
+                    </span>
+                  {% else %}
+                    <span class="badge badge-active">On Time</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <strong style="color: {{ 'var(--blue-oxford)' if loan.current_fine > 0 else 'var(--text-muted)' }};">
+                    {{ loan.current_fine | currency }}
+                  </strong>
+                </td>
+                <td style="text-align: right;">
+                  <form action="{{ url_for('loans.return_workflow') }}" method="POST" style="margin: 0; display: inline-block;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="loan_id" value="{{ loan.id }}">
+                    <button type="submit"
+                            class="btn btn-sm {{ 'btn-primary' if loan.overdue_days > 0 else 'btn-dark' }}"
+                            onclick="return confirm('Confirm return of \'{{ loan.book_title }}\' from {{ loan.student_name }}? {% if loan.overdue_days > 0 %}Final assessed fine: {{ loan.current_fine | currency }}{% endif %}');">
+                      Record Return
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-state-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </div>
+        <p class="empty-state-title">No Active Borrowings Found</p>
+        <p class="empty-state-desc">There are no unreturned books matching your current search query.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

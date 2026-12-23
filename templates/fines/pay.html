@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+
+{% block title %}Record Fine Payment{% endblock %}
+{% block page_title %}Collect Fine Payment{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-title">
+    <h1>Collect Fine Payment</h1>
+    <span class="page-header-subtitle">Record payment against assessed overdue fine for Loan #LN-{{ "%04d"|format(loan.id) }}</span>
+  </div>
+  <a href="{{ url_for('loans.fines_overview') }}" class="btn btn-secondary">Back to Fines</a>
+</div>
+
+<div class="card" style="max-width: 750px; margin: 0 auto;">
+  <div class="card-header">
+    <span class="card-title">Loan & Fine Assessment Summary</span>
+  </div>
+  <div class="card-body">
+    <!-- Fine Breakdown Details -->
+    <div style="background-color: var(--bg-main); padding: 1.25rem; border-radius: var(--radius-md); border: 1px solid var(--border-light); margin-bottom: 1.5rem;">
+      <div class="form-grid-2" style="margin-bottom: 0.75rem;">
+        <div>
+          <span class="stat-label">Student Borrower</span>
+          <p><strong>{{ loan.student_name }}</strong> (<code>{{ loan.student_code }}</code>)</p>
+          <small style="color: var(--text-muted);">{{ loan.student_dept }}</small>
+        </div>
+        <div>
+          <span class="stat-label">Book Title</span>
+          <p><strong>{{ loan.book_title }}</strong></p>
+          <small style="color: var(--text-muted);">By {{ loan.book_author }}</small>
+        </div>
+      </div>
+
+      <div class="form-grid-3" style="border-top: 1px dashed var(--border-medium); padding-top: 0.75rem;">
+        <div>
+          <span class="stat-label">Assessed Fine</span>
+          <p style="font-size: 1.1rem; font-weight: 700; color: var(--blue-oxford);">{{ loan.assessed_fine | currency }}</p>
+        </div>
+        <div>
+          <span class="stat-label">Already Paid</span>
+          <p style="font-size: 1.1rem; font-weight: 700; color: var(--text-secondary);">{{ loan.total_paid | currency }}</p>
+        </div>
+        <div>
+          <span class="stat-label">Outstanding Balance</span>
+          <p style="font-size: 1.25rem; font-weight: 800; color: var(--blue-oxford);">{{ loan.outstanding_balance | currency }}</p>
+        </div>
+      </div>
+    </div>
+
+    {% if loan.outstanding_balance > 0 %}
+      <form action="{{ url_for('loans.pay_fine', loan_id=loan.id) }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="amount">Payment Amount (₹) <span class="required">*</span></label>
+            <input type="number" id="amount" name="amount" class="form-control"
+                   step="0.01" min="0.01" max="{{ loan.outstanding_balance }}"
+                   value="{{ loan.outstanding_balance }}" required>
+            <span class="form-hint">Maximum payable: {{ loan.outstanding_balance | currency }}</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="payment_method">Payment Mode <span class="required">*</span></label>
+            <select id="payment_method" name="payment_method" class="form-select" required>
+              <option value="Cash" selected>Cash Payment</option>
+              <option value="UPI / Online">UPI / QR Transfer</option>
+              <option value="Card">Debit / Credit Card</option>
+              <option value="College Account">College Fee Account Adjustment</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="notes">Transaction Notes / Reference</label>
+          <input type="text" id="notes" name="notes" class="form-control" placeholder="e.g. Cleared at counter, UPI Txn ID, etc.">
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-light);">
+          <a href="{{ url_for('loans.fines_overview') }}" class="btn btn-secondary">Cancel</a>
+          <button type="submit" class="btn btn-primary" onclick="return confirm('Confirm recording payment of the specified fine amount?');">
+            Generate Receipt & Record Payment
+          </button>
+        </div>
+      </form>
+    {% else %}
+      <div class="alert alert-success" style="margin-top: 1rem;">
+        This fine has been completely settled in full. No outstanding balance remains.
+      </div>
+      <div style="display: flex; justify-content: flex-end; margin-top: 1rem;">
+        <a href="{{ url_for('loans.fines_overview') }}" class="btn btn-secondary">Return to Fines Ledger</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

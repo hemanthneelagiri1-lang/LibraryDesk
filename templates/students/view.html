@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+
+{% block title %}Student Profile — {{ profile.student.full_name }}{% endblock %}
+{% block page_title %}Student Details{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-title">
+    <h1>{{ profile.student.full_name }}</h1>
+    <span class="page-header-subtitle">Student Code: <strong>{{ profile.student.student_code }}</strong> &bull; Department: {{ profile.student.department }} (Year {{ profile.student.year_of_study }})</span>
+  </div>
+  <div style="display: flex; gap: 0.75rem;">
+    {% if profile.remaining_capacity > 0 and profile.student.is_active %}
+      <a href="{{ url_for('loans.issue_book', selected_student=profile.student.id) }}" class="btn btn-primary">
+        Issue Book
+      </a>
+    {% endif %}
+    <a href="{{ url_for('students.edit', student_id=profile.student.id) }}" class="btn btn-secondary">
+      Edit Details
+    </a>
+    <form action="{{ url_for('students.toggle_status', student_id=profile.student.id) }}" method="POST" style="margin: 0;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-sm {{ 'btn-dark' if profile.student.is_active else 'btn-primary' }}" style="height: 100%;">
+        {{ 'Deactivate' if profile.student.is_active else 'Activate' }}
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- Borrower Metrics Cards -->
+<div class="stats-grid">
+  <div class="card stat-card">
+    <div class="stat-icon {{ 'dark' if profile.active_count >= profile.max_allowed else '' }}">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
+    </div>
+    <div class="stat-details">
+      <span class="stat-value">{{ profile.active_count }} <span style="font-size: 1rem; color: var(--text-muted); font-weight: normal;">/ {{ profile.max_allowed }} max</span></span>
+      <span class="stat-label">Currently Borrowed Books</span>
+    </div>
+  </div>
+
+  <div class="card stat-card">
+    <div class="stat-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+    </div>
+    <div class="stat-details">
+      <span class="stat-value">{{ profile.total_assessed_fines | currency }}</span>
+      <span class="stat-label">Total Assessed Fines</span>
+    </div>
+  </div>
+
+  <div class="card stat-card">
+    <div class="stat-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+    </div>
+    <div class="stat-details">
+      <span class="stat-value">{{ profile.total_paid | currency }}</span>
+      <span class="stat-label">Total Fine Paid</span>
+    </div>
+  </div>
+
+  <div class="card stat-card" style="border: 2px solid {{ 'var(--blue-oxford)' if profile.outstanding_balance > 0 else 'var(--border-light)' }};">
+    <div class="stat-icon dark">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+    </div>
+    <div class="stat-details">
+      <span class="stat-value">{{ profile.outstanding_balance | currency }}</span>
+      <span class="stat-label">Outstanding Fine Balance</span>
+    </div>
+  </div>
+</div>
+
+<!-- Currently Borrowed Books -->
+<div class="card" style="margin-bottom: 2rem;">
+  <div class="card-header">
+    <span class="card-title">Currently Borrowed Books (Active Loans)</span>
+    <span class="badge badge-active">{{ profile.active_count }} Book(s) In Possession</span>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    {% if profile.active_loans %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Book Title & Author</th>
+              <th>Issue Date</th>
+              <th>Due Date</th>
+              <th>Overdue Days</th>
+              <th>Live Estimated Fine</th>
+              <th style="text-align: right;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for loan in profile.active_loans %}
+              <tr>
+                <td>
+                  <strong>{{ loan.book_title }}</strong><br>
+                  <small style="color: var(--text-muted);">{{ loan.book_author }} &bull; ISBN: {{ loan.book_isbn or 'N/A' }}</small>
+                </td>
+                <td>{{ loan.issue_date | format_date }}</td>
+                <td>{{ loan.due_date | format_date }}</td>
+                <td>
+                  {% if loan.overdue_days > 0 %}
+                    <span class="badge badge-overdue">{{ loan.overdue_days }} Days Late</span>
+                  {% else %}
+                    <span class="badge badge-active">On Time</span>
+                  {% endif %}
+                </td>
+                <td><strong>{{ loan.estimated_fine | currency }}</strong></td>
+                <td style="text-align: right;">
+                  <form action="{{ url_for('loans.return_workflow') }}" method="POST" style="margin: 0;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="loan_id" value="{{ loan.id }}">
+                    <button type="submit" class="btn btn-sm btn-primary" onclick="return confirm('Process return of {{ loan.book_title }}?');">
+                      Return Book
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p class="empty-state-title">No Active Loans</p>
+        <p class="empty-state-desc">This student does not currently hold any unreturned books.</p>
+        {% if profile.student.is_active %}
+          <a href="{{ url_for('loans.issue_book', selected_student=profile.student.id) }}" class="btn btn-primary btn-sm">Issue Book to Student</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Lifetime Borrowing History -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Borrowing History</span>
+    <span style="font-size: 0.88rem; color: var(--text-muted);">Total Lifetime Records: {{ profile.total_loans }}</span>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    {% if profile.history_loans %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Book Title</th>
+              <th>Issue Date</th>
+              <th>Due Date</th>
+              <th>Return Date</th>
+              <th>Assessed Fine</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for loan in profile.history_loans %}
+              <tr>
+                <td><strong>{{ loan.book_title }}</strong></td>
+                <td>{{ loan.issue_date | format_date }}</td>
+                <td>{{ loan.due_date | format_date }}</td>
+                <td>{{ loan.return_date | format_date if loan.return_date else '—' }}</td>
+                <td>{{ loan.fine_amount | currency }}</td>
+                <td>
+                  {% if loan.status == 'ACTIVE' %}
+                    <span class="badge badge-active">Active</span>
+                  {% else %}
+                    <span class="badge badge-returned">Returned</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p class="empty-state-title">No Prior History</p>
+        <p class="empty-state-desc">Borrowing history will be recorded as loans are completed.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

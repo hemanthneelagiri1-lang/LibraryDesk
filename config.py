@@ -1,0 +1,38 @@
+import os
+from decimal import Decimal
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
+
+class Config:
+    """Application configuration parameters."""
+    SECRET_KEY = os.getenv("SECRET_KEY", "default-dev-secret-key-change-in-production")
+    FLASK_ENV = os.getenv("FLASK_ENV", "production")
+    DEBUG = os.getenv("FLASK_DEBUG", "0") == "1"
+    PORT = int(os.getenv("PORT", 5000))
+
+    # Database Configuration
+    DB_HOST = os.getenv("DB_HOST", "localhost")
+    DB_PORT = int(os.getenv("DB_PORT", 3306))
+    DB_USER = os.getenv("DB_USER", "root")
+    DB_PASSWORD = os.getenv("DB_PASSWORD", "")
+    DB_NAME = os.getenv("DB_NAME", "library_management")
+
+    # Business Rules
+    MAX_ACTIVE_BOOKS = int(os.getenv("MAX_ACTIVE_BOOKS", 3))
+    DEFAULT_LOAN_DAYS = int(os.getenv("DEFAULT_LOAN_DAYS", 14))
+    FINE_RATE_PER_DAY = Decimal(str(os.getenv("FINE_RATE_PER_DAY", "2.00")))
+    RESERVATION_EXPIRY_HOURS = int(os.getenv("RESERVATION_EXPIRY_HOURS", 48))
+
+    # Session settings
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"
+    PERMANENT_SESSION_LIFETIME = 86400  # 24 hours in seconds
+
+class TestConfig(Config):
+    """Configuration for automated testing."""
+    TESTING = True
+    DEBUG = True
+    DB_NAME = os.getenv("TEST_DB_NAME", "library_management_test")
+    SECRET_KEY = "test-secret-key-do-not-use-in-production"

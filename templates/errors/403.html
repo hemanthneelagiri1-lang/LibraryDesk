@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+
+{% block title %}403 Forbidden{% endblock %}
+{% block page_title %}Access Denied{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 3rem auto; text-align: center; padding: 3rem 2rem;">
+  <div class="stat-icon dark" style="margin: 0 auto 1.5rem; width: 68px; height: 68px;">
+    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>
+  </div>
+  <h1 style="font-size: 2rem; color: var(--blue-oxford); margin-bottom: 0.5rem;">403 Forbidden</h1>
+  <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+    {{ error_message or "You do not have permission to access this resource or CSRF token validation failed." }}
+  </p>
+  <div>
+    <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary">Return to Dashboard</a>
+  </div>
+</div>
+{% endblock %}

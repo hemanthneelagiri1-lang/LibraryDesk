@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }} — Reports{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="page-header no-print">
+  <div class="page-header-title">
+    <h1>{{ title }}</h1>
+    <span class="page-header-subtitle">Generated on {{ generated_at | format_date }} &bull; Live database records</span>
+  </div>
+  <div style="display: flex; gap: 0.75rem;">
+    <button type="button" class="btn btn-secondary" onclick="window.print();">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect width="12" height="8" x="6" y="14"></rect></svg>
+      <span>Print Report</span>
+    </button>
+    <a href="{{ url_for('reports.export_csv', report_type=report_type, **filters) }}" class="btn btn-primary">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+      <span>Export CSV</span>
+    </a>
+    <a href="{{ url_for('reports.index') }}" class="btn btn-secondary">Report Hub</a>
+  </div>
+</div>
+
+<!-- Summary Statistics Banner -->
+{% if summary_stats %}
+  <div style="display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
+    {% for label, val in summary_stats.items() %}
+      <div class="card" style="padding: 1rem 1.5rem; flex: 1; min-width: 180px;">
+        <span class="stat-label">{{ label }}</span>
+        <span class="stat-value" style="font-size: 1.5rem;">{{ val }}</span>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<!-- Report Table Card -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">{{ title }}</span>
+    <span style="font-size: 0.88rem; color: var(--text-muted);">Total Rows: {{ data | length }}</span>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    {% if data %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              {% for col in columns %}
+                <th>{{ col.label }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in data %}
+              <tr>
+                {% for col in columns %}
+                  <td>
+                    {% if col.key == 'student_code' or col.key == 'receipt_number' or col.key == 'isbn' %}
+                      <code>{{ row[col.key] or '—' }}</code>
+                    {% elif 'fine' in col.key or 'amount' in col.key or 'balance' in col.key or 'paid' in col.key %}
+                      <strong>{{ row[col.key] }}</strong>
+                    {% else %}
+                      {{ row[col.key] if row[col.key] is not none else '—' }}
+                    {% endif %}
+                  </td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p class="empty-state-title">No Records Found</p>
+        <p class="empty-state-desc">This query returned 0 rows from the database.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

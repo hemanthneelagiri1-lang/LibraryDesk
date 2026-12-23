@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}Reservations Queue{% endblock %}
+{% block page_title %}Book Reservations &amp; FIFO Queue{% endblock %}
+
+{% block content %}
+<div class="card" style="padding: 1.25rem; margin-bottom: 1.5rem; display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; align-items: end;">
+  <form method="GET" action="{{ url_for('loans.reservations') }}" style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; flex: 1;">
+    <div style="flex: 1; min-width: 200px;">
+      <label class="form-label" for="search">Search Student or Book</label>
+      <input type="text" id="search" name="search" class="form-control" value="{{ search }}" placeholder="Student code, name, book title, ISBN">
+    </div>
+    <div style="min-width: 180px;">
+      <label class="form-label" for="status">Status</label>
+      <select id="status" name="status" class="form-control">
+        <option value="">All Statuses</option>
+        {% for st in ['READY_FOR_PICKUP', 'QUEUED', 'FULFILLED', 'CANCELLED', 'EXPIRED'] %}
+        <option value="{{ st }}" {{ 'selected' if status == st else '' }}>{{ st }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="{{ url_for('loans.reservations') }}" class="btn btn-secondary">Reset</a>
+  </form>
+
+  <form action="{{ url_for('loans.sweep_expired_reservations') }}" method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-secondary">Sweep Expired Holds</button>
+  </form>
+</div>
+
+<div class="card" style="padding: 1.5rem;">
+  <h2 style="font-size: 1.1rem; color: var(--blue-oxford); margin-bottom: 1rem;">Reservations ({{ total }})</h2>
+  {% if reservations %}
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Book</th>
+          <th>Reserved At</th>
+          <th>Status</th>
+          <th>Pickup Expiry</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reservations %}
+        <tr>
+          <td><strong>{{ r.student_name }}</strong><br><small style="color: var(--text-muted);">{{ r.student_code }} &bull; {{ r.student_dept }}</small></td>
+          <td><strong>{{ r.book_title }}</strong><br><small style="color: var(--text-muted);">{{ r.book_author }}</small></td>
+          <td>{{ r.reserved_at|format_date('%d %b %Y %H:%M') }}</td>
+          <td><span class="badge badge-secondary">{{ r.status }}</span></td>
+          <td>{{ r.expires_at|format_date('%d %b %Y %H:%M') if r.expires_at else '—' }}</td>
+          <td style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            {% if r.status == 'READY_FOR_PICKUP' %}
+            <a href="{{ url_for('loans.issue_book', selected_student=r.student_id, selected_book=r.book_id) }}" class="btn btn-primary" style="padding: 0.4rem 0.75rem; font-size: 0.82rem;">Issue Now</a>
+            {% endif %}
+            {% if r.status in ('QUEUED', 'READY_FOR_PICKUP') %}
+            <form action="{{ url_for('loans.cancel_reservation_staff', reservation_id=r.id) }}" method="POST" style="display: inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-danger" style="padding: 0.4rem 0.75rem; font-size: 0.82rem;">Cancel</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include 'components/pagination.html' %}
+  {% else %}
+  <p style="color: var(--text-muted);">No reservations found.</p>
+  {% endif %}
+</div>
+{% endblock %}
+

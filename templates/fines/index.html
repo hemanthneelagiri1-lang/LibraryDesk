@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+
+{% block title %}Fine Management{% endblock %}
+{% block page_title %}Fine Management & Collections{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-title">
+    <h1>Fine Assessment & Collections</h1>
+    <span class="page-header-subtitle">Audit fines, track payment receipts, and collect outstanding balances</span>
+  </div>
+  <a href="{{ url_for('loans.history', status='OVERDUE') }}" class="btn btn-dark">View Overdue Defaulters</a>
+</div>
+
+<!-- Fines Metrics Cards -->
+<div class="stats-grid">
+  <div class="card stat-card">
+    <div class="stat-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+    </div>
+    <div class="stat-details">
+      <span class="stat-value">{{ fines_assessed | currency }}</span>
+      <span class="stat-label">Total Fines Assessed</span>
+    </div>
+  </div>
+
+  <div class="card stat-card">
+    <div class="stat-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+    </div>
+    <div class="stat-details">
+      <span class="stat-value">{{ fines_collected | currency }}</span>
+      <span class="stat-label">Fines Successfully Collected</span>
+    </div>
+  </div>
+
+  <div class="card stat-card" style="border: 2px solid var(--blue-oxford);">
+    <div class="stat-icon dark">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+    </div>
+    <div class="stat-details">
+      <span class="stat-value">{{ outstanding_balance | currency }}</span>
+      <span class="stat-label">Total Outstanding Balance</span>
+    </div>
+  </div>
+</div>
+
+<!-- Search Filter -->
+<form method="GET" action="{{ url_for('loans.fines_overview') }}" class="filter-bar">
+  <div class="filter-input-wrapper">
+    <input type="text" name="search" class="form-control" placeholder="Search payments by student name or code..." value="{{ search }}">
+  </div>
+  <button type="submit" class="btn btn-dark btn-sm">Search Payments</button>
+  {% if search %}
+    <a href="{{ url_for('loans.fines_overview') }}" class="btn btn-secondary btn-sm">Reset</a>
+  {% endif %}
+</form>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Payment Collections Log</span>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    {% if payments %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Receipt Number</th>
+              <th>Student</th>
+              <th>Book Title</th>
+              <th>Amount Paid</th>
+              <th>Payment Date</th>
+              <th>Payment Method</th>
+              <th>Received By</th>
+              <th style="text-align: right;">Receipt</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in payments %}
+              <tr>
+                <td><strong><code>{{ p.receipt_number }}</code></strong></td>
+                <td>{{ p.student_name }} ({{ p.student_code }})</td>
+                <td>{{ p.book_title }}</td>
+                <td><strong>{{ p.amount | currency }}</strong></td>
+                <td>{{ p.payment_date | format_date }}</td>
+                <td><span class="badge badge-returned">{{ p.payment_method }}</span></td>
+                <td>{{ p.received_by_name or 'Staff' }}</td>
+                <td style="text-align: right;">
+                  <a href="{{ url_for('loans.receipt', receipt_number=p.receipt_number) }}" class="btn btn-sm btn-primary">
+                    View & Print
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p class="empty-state-title">No Fine Payments Found</p>
+        <p class="empty-state-desc">Recorded payments will appear in this ledger.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

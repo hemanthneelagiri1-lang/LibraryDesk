@@ -1,0 +1,196 @@
+
+<aside class="sidebar" id="appSidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-brand-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"></path>
+        <path d="M6 6h10"></path>
+        <path d="M6 10h10"></path>
+      </svg>
+    </div>
+    <div class="sidebar-brand-text">
+      <span class="brand-title">LibraryDesk</span>
+      <span class="brand-subtitle">College Management</span>
+    </div>
+  </div>
+
+  <ul class="sidebar-menu">
+    {% if current_user and current_user.role == 'student' %}
+    <li class="sidebar-section-title">Student Portal</li>
+
+    <li class="sidebar-nav-item">
+      <a href="{{ url_for('student_portal.dashboard') }}" class="sidebar-nav-link {{ 'active' if request.endpoint == 'student_portal.dashboard' else '' }}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect width="7" height="9" x="3" y="3" rx="1"></rect>
+          <rect width="7" height="5" x="14" y="3" rx="1"></rect>
+          <rect width="7" height="9" x="14" y="12" rx="1"></rect>
+          <rect width="7" height="5" x="3" y="16" rx="1"></rect>
+        </svg>
+        <span>My Dashboard</span>
+      </a>
+    </li>
+
+    <li class="sidebar-nav-item">
+      <a href="{{ url_for('student_portal.profile') }}" class="sidebar-nav-link {{ 'active' if request.endpoint == 'student_portal.profile' else '' }}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+        <span>My Profile</span>
+      </a>
+    </li>
+
+    <li class="sidebar-nav-item">
+      <a href="{{ url_for('student_portal.catalogue') }}" class="sidebar-nav-link {{ 'active' if request.endpoint == 'student_portal.catalogue' else '' }}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"></path>
+          <path d="M6 6h10"></path>
+          <path d="M6 10h10"></path>
+        </svg>
+        <span>Browse &amp; Reserve</span>
+      </a>
+    </li>
+
+    <li class="sidebar-nav-item">
+      <a href="{{ url_for('student_portal.reservations') }}" class="sidebar-nav-link {{ 'active' if request.endpoint == 'student_portal.reservations' else '' }}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+        <span>My Reservations</span>
+      </a>
+    </li>
+
+    {% else %}
+    <li class="sidebar-section-title">Main Navigation</li>
+
+    <li class="sidebar-nav-item">
+      <a href="{{ url_for('dashboard.index') }}" class="sidebar-nav-link {{ 'active' if request.endpoint == 'dashboard.index' else '' }}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect width="7" height="9" x="3" y="3" rx="1"></rect>
+          <rect width="7" height="5" x="14" y="3" rx="1"></rect>
+          <rect width="7" height="9" x="14" y="12" rx="1"></rect>
+          <rect width="7" height="5" x="3" y="16" rx="1"></rect>
+        </svg>
+        <span>Dashboard</span>
+      </a>
+    </li>
+
+    <li class="sidebar-section-title">Circulation Desk</li>
+
+    <li class="sidebar-nav-item">
+      <a href="{{ url_for('loans.issue_book') }}" class="sidebar-nav-link {{ 'active' if request.endpoint == 'loans.issue_book' else '' }}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h14"></path>
+          <path d="m12 5 7 7-7 7"></path>
+        </svg>
+        <span>Issue Book</span>
+      </a>
+    </li>
+
+    <li class="sidebar-nav-item">
+      <a href="{{ url_for('loans.return_workflow') }}" class="sidebar-nav-link {{ 'active' if request.endpoint == 'loans.return_workflow' else '' }}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m19 12-7 7-7-7"></path>
+          <path d="M12 19V5"></path>
+        </svg>
+        <span>Return Book</span>
+      </a>
+    </li>
+
+    <li class="sidebar-nav-item">
+      <a href="{{ url_for('loans.history') }}" class="sidebar-nav-link {{ 'active' if request.endpoint == 'loans.history' else '' }}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+        <span>Loan History</span>
+      </a>
+    </li>
+
+    <li class="sidebar-nav-item">
+      <a href="{{ url_for('loans.fines_overview') }}" class="sidebar-nav-link {{ 'active' if 'fines' in (request.endpoint or '') else '' }}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" x2="12" y1="2" y2="22"></line>
+          <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+        </svg>
+        <span>Fine Management</span>
+      </a>
+    </li>
+
+    <li class="sidebar-nav-item">
+      <a href="{{ url_for('loans.reservations') }}" class="sidebar-nav-link {{ 'active' if request.endpoint == 'loans.reservations' else '' }}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+        <span>Reservations</span>
+      </a>
+    </li>
+
+    <li class="sidebar-section-title">Records &amp; Reports</li>
+
+    <li class="sidebar-nav-item">
+      <a href="{{ url_for('students.index') }}" class="sidebar-nav-link {{ 'active' if 'students.' in (request.endpoint or '') else '' }}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+        <span>Students</span>
+      </a>
+    </li>
+
+    <li class="sidebar-nav-item">
+      <a href="{{ url_for('books.index') }}" class="sidebar-nav-link {{ 'active' if 'books.' in (request.endpoint or '') else '' }}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"></path>
+          <path d="M6 6h10"></path>
+          <path d="M6 10h10"></path>
+        </svg>
+        <span>Book Catalogue</span>
+      </a>
+    </li>
+
+    <li class="sidebar-nav-item">
+      <a href="{{ url_for('reports.index') }}" class="sidebar-nav-link {{ 'active' if 'reports.' in (request.endpoint or '') else '' }}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+          <polyline points="10 9 9 9 8 9"></polyline>
+        </svg>
+        <span>Institutional Reports</span>
+      </a>
+    </li>
+    {% endif %}
+  </ul>
+
+  <div class="sidebar-footer">
+    <div class="user-snippet">
+      <div class="user-avatar">
+        {{ current_user.full_name[:1] if current_user and current_user.full_name else 'L' }}
+      </div>
+      <div class="user-info">
+        <span class="user-name">{{ current_user.full_name if current_user else 'Librarian' }}</span>
+        <span class="user-role">{{ current_user.role if current_user else 'Staff' }}</span>
+      </div>
+    </div>
+    <form action="{{ url_for('auth.logout') }}" method="POST" style="margin: 0;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-sm btn-outline-primary" title="Sign Out" style="padding: 0.35rem 0.5rem; color: #FFFFFF; border-color: rgba(255,255,255,0.2);">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+          <polyline points="16 17 21 12 16 7"></polyline>
+          <path d="M21 12H9"></path>
+        </svg>
+      </button>
+    </form>
+  </div>
+</aside>

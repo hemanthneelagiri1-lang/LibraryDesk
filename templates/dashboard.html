@@ -1,0 +1,296 @@
+{% extends 'base.html' %}
+
+{% block title %}Institutional Dashboard{% endblock %}
+{% block page_title %}Circulation & Inventory Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-title">
+    <h1>Welcome back, {{ current_user.full_name }}</h1>
+    <span class="page-header-subtitle">Live institutional metrics as of {{ today_date | format_date }}</span>
+  </div>
+  <div style="display: flex; gap: 0.75rem;">
+    <a href="{{ url_for('loans.issue_book') }}" class="btn btn-primary">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+      <span>Issue New Book</span>
+    </a>
+    <a href="{{ url_for('loans.return_workflow') }}" class="btn btn-dark">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="9 14 4 9 9 4"></polyline>
+        <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+      </svg>
+      <span>Process Return</span>
+    </a>
+  </div>
+</div>
+
+<!-- 1. Primary Live Metrics Grid -->
+<div class="stats-grid">
+  <!-- Book Titles -->
+  <div class="card stat-card">
+    <div class="stat-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"></path>
+      </svg>
+    </div>
+    <div class="stat-details">
+      <span class="stat-value">{{ metrics.total_titles }}</span>
+      <span class="stat-label">Total Book Titles</span>
+    </div>
+  </div>
+
+  <!-- Physical & Available Copies -->
+  <div class="card stat-card">
+    <div class="stat-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect width="18" height="18" x="3" y="3" rx="2"></rect>
+        <path d="m9 12 2 2 4-4"></path>
+      </svg>
+    </div>
+    <div class="stat-details">
+      <span class="stat-value">{{ metrics.available_copies }} <span style="font-size: 1rem; color: var(--text-muted); font-weight: normal;">/ {{ metrics.total_copies }}</span></span>
+      <span class="stat-label">Available Copies in Stock</span>
+    </div>
+  </div>
+
+  <!-- Registered Students -->
+  <div class="card stat-card">
+    <div class="stat-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+        <circle cx="9" cy="7" r="4"></circle>
+      </svg>
+    </div>
+    <div class="stat-details">
+      <span class="stat-value">{{ metrics.registered_students }}</span>
+      <span class="stat-label">Registered Students</span>
+    </div>
+  </div>
+
+  <!-- Active Loans -->
+  <div class="card stat-card">
+    <div class="stat-icon dark">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <polyline points="12 6 12 12 14 14"></polyline>
+      </svg>
+    </div>
+    <div class="stat-details">
+      <span class="stat-value">{{ metrics.active_loans }}</span>
+      <span class="stat-label">Active Loans Out</span>
+    </div>
+  </div>
+
+  <!-- Overdue Defaulters -->
+  <div class="card stat-card" style="border-left: 4px solid var(--blue-oxford);">
+    <div class="stat-icon dark">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+        <line x1="12" y1="9" x2="12" y2="13"></line>
+        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+      </svg>
+    </div>
+    <div class="stat-details">
+      <span class="stat-value">{{ metrics.overdue_loans }}</span>
+      <span class="stat-label">Overdue Loans</span>
+    </div>
+  </div>
+
+  <!-- Fines Assessed -->
+  <div class="card stat-card">
+    <div class="stat-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="1" x2="12" y2="23"></line>
+        <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+      </svg>
+    </div>
+    <div class="stat-details">
+      <span class="stat-value">{{ metrics.fines_assessed | currency }}</span>
+      <span class="stat-label">Total Fines Assessed</span>
+    </div>
+  </div>
+
+  <!-- Fines Collected -->
+  <div class="card stat-card">
+    <div class="stat-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+      </svg>
+    </div>
+    <div class="stat-details">
+      <span class="stat-value">{{ metrics.fines_collected | currency }}</span>
+      <span class="stat-label">Fines Collected</span>
+    </div>
+  </div>
+
+  <!-- Outstanding Fine Balances -->
+  <div class="card stat-card" style="border: 2px solid var(--vista-blue);">
+    <div class="stat-icon" style="background-color: var(--blue-oxford); color: var(--vista-blue);">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+    </div>
+    <div class="stat-details">
+      <span class="stat-value" style="color: var(--blue-oxford);">{{ metrics.outstanding_balance | currency }}</span>
+      <span class="stat-label">Outstanding Fine Balance</span>
+    </div>
+  </div>
+</div>
+
+<!-- 2. Dual Column Layout: Overdue Alerts & Recent Activity -->
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem;">
+  <!-- Overdue Book Summary -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Immediate Attention: Overdue Books</span>
+      <a href="{{ url_for('loans.history', status='OVERDUE') }}" class="btn btn-sm btn-outline-primary">View All</a>
+    </div>
+    <div class="card-body" style="padding: 0;">
+      {% if metrics.overdue_summary %}
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Book Title</th>
+                <th>Overdue</th>
+                <th>Accrued Fine</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in metrics.overdue_summary %}
+                <tr>
+                  <td>
+                    <strong>{{ item.student_name }}</strong><br>
+                    <small style="color: var(--text-muted);">{{ item.student_code }}</small>
+                  </td>
+                  <td>{{ item.book_title }}</td>
+                  <td>
+                    <span class="badge badge-overdue">{{ item.overdue_days }} days</span>
+                  </td>
+                  <td><strong>{{ item.estimated_fine | currency }}</strong></td>
+                  <td>
+                    <a href="{{ url_for('loans.return_workflow') }}" class="btn btn-sm btn-primary">Return</a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <div class="empty-state-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </div>
+          <p class="empty-state-title">No Overdue Books</p>
+          <p class="empty-state-desc">All issued books are currently on-time or returned.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Recent Transactions -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Recent Circulation Transactions</span>
+      <a href="{{ url_for('loans.history') }}" class="btn btn-sm btn-outline-primary">History</a>
+    </div>
+    <div class="card-body" style="padding: 0;">
+      {% if metrics.recent_transactions %}
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Book Title</th>
+                <th>Issue Date</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for tx in metrics.recent_transactions %}
+                <tr>
+                  <td>
+                    <strong>{{ tx.student_name }}</strong><br>
+                    <small style="color: var(--text-muted);">{{ tx.student_code }}</small>
+                  </td>
+                  <td>{{ tx.book_title }}</td>
+                  <td>{{ tx.issue_date | format_date }}</td>
+                  <td>
+                    {% if tx.status == 'ACTIVE' %}
+                      <span class="badge badge-active">Active</span>
+                    {% else %}
+                      <span class="badge badge-returned">Returned</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <p class="empty-state-title">No Transactions Yet</p>
+          <p class="empty-state-desc">Issue books to start recording circulation transactions.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- 3. Recent Fine Payments -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Recent Fine Payment Collections</span>
+    <a href="{{ url_for('loans.fines_overview') }}" class="btn btn-sm btn-outline-primary">All Fine Records</a>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    {% if metrics.recent_payments %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Receipt No</th>
+              <th>Student</th>
+              <th>Book</th>
+              <th>Amount Paid</th>
+              <th>Payment Date</th>
+              <th>Method</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in metrics.recent_payments %}
+              <tr>
+                <td><code>{{ p.receipt_number }}</code></td>
+                <td>{{ p.student_name }} ({{ p.student_code }})</td>
+                <td>{{ p.book_title }}</td>
+                <td><strong>{{ p.amount | currency }}</strong></td>
+                <td>{{ p.payment_date | format_date }}</td>
+                <td>{{ p.payment_method }}</td>
+                <td>
+                  <a href="{{ url_for('loans.receipt', receipt_number=p.receipt_number) }}" class="btn btn-sm btn-secondary">
+                    Receipt
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p class="empty-state-title">No Fine Payments Recorded</p>
+        <p class="empty-state-desc">Collected fines will appear here once recorded.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

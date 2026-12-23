@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+
+{% block title %}Book Catalogue{% endblock %}
+{% block page_title %}Catalogue Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-title">
+    <h1>Book Catalogue</h1>
+    <span class="page-header-subtitle">Search, filter, and maintain physical inventory and circulation status</span>
+  </div>
+  <a href="{{ url_for('books.add') }}" class="btn btn-primary">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+    <span>Add New Book</span>
+  </a>
+</div>
+
+<!-- Department-wise Catalogue Counts -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 0.65rem; margin-bottom: 1.25rem;">
+  {% for dc in department_counts %}
+  <a href="{{ url_for('books.index', department=dc.department) }}"
+     style="text-decoration: none; padding: 0.75rem 0.9rem; border-radius: var(--radius-md); border: 1px solid {{ 'var(--blue-oxford)' if department == dc.department else 'var(--border-light)' }}; background: {{ 'var(--blue-oxford)' if department == dc.department else '#FFFFFF' }}; color: {{ '#FFFFFF' if department == dc.department else 'var(--blue-oxford)' }}; display: block; transition: all 0.15s ease;">
+    <div style="font-size: 0.78rem; font-weight: 700; opacity: 0.85;">{{ dc.department }}</div>
+    <div style="font-size: 1.25rem; font-weight: 800; margin-top: 0.15rem;">{{ dc.title_count }} <span style="font-size: 0.75rem; font-weight: 500;">titles</span></div>
+    <div style="font-size: 0.72rem; opacity: 0.8;">{{ dc.available_copies }} / {{ dc.total_copies }} avail.</div>
+  </a>
+  {% endfor %}
+</div>
+
+<!-- Search & Category Filters -->
+<form method="GET" action="{{ url_for('books.index') }}" class="filter-bar">
+  <div class="filter-input-wrapper">
+    <input type="text" name="search" class="form-control" placeholder="Search by title, author, ISBN..." value="{{ search }}">
+  </div>
+  <div style="min-width: 150px;">
+    <select name="department" class="form-select">
+      <option value="">All Departments</option>
+      {% for dept in departments %}
+        <option value="{{ dept }}" {{ 'selected' if department == dept else '' }}>{{ dept }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div style="min-width: 170px;">
+    <select name="category" class="form-select">
+      <option value="">All Categories</option>
+      {% for cat in categories %}
+        <option value="{{ cat }}" {{ 'selected' if category == cat else '' }}>{{ cat }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div style="min-width: 160px;">
+    <select name="availability" class="form-select">
+      <option value="">All Stock States</option>
+      <option value="available" {{ 'selected' if availability == 'available' else '' }}>Available in Stock</option>
+      <option value="out_of_stock" {{ 'selected' if availability == 'out_of_stock' else '' }}>All Copies Issued</option>
+    </select>
+  </div>
+  <button type="submit" class="btn btn-dark btn-sm">Filter</button>
+  {% if search or category or department or availability %}
+    <a href="{{ url_for('books.index') }}" class="btn btn-secondary btn-sm">Reset</a>
+  {% endif %}
+</form>
+
+<div class="card">
+  <div class="card-body" style="padding: 0;">
+    {% if books %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Title & Author</th>
+              <th>ISBN</th>
+              <th>Category</th>
+              <th>Shelf Location</th>
+              <th>Availability</th>
+              <th>Status</th>
+              <th style="text-align: right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for b in books %}
+              <tr>
+                <td>
+                  <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <img src="{{ url_for('static', filename=b.resolved_cover) }}"
+                         onerror="this.onerror=null;this.src='{{ url_for('static', filename='images/covers/fallback.svg') }}';"
+                         alt="{{ b.title }} cover"
+                         style="width: 38px; height: 52px; border-radius: 4px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--border-light);">
+                    <div>
+                      <strong>{{ b.title }}</strong><br>
+                      <small style="color: var(--text-muted);">{{ b.author }} &bull; {{ b.publisher }} ({{ b.publication_year }})</small>
+                      {% if b.department %}<br><small style="color: var(--blue-oxford); font-weight: 600;">Dept: {{ b.department }}</small>{% endif %}
+                    </div>
+                  </div>
+                </td>
+                <td><code>{{ b.isbn or 'N/A' }}</code></td>
+                <td><span class="badge badge-returned">{{ b.category }}</span></td>
+                <td><strong>{{ b.shelf_location }}</strong></td>
+                <td>
+                  {% if b.available_copies > 0 %}
+                    <span class="badge badge-available">
+                      {{ b.available_copies }} of {{ b.total_copies }} Available
+                    </span>
+                  {% else %}
+                    <span class="badge badge-overdue">
+                      0 of {{ b.total_copies }} (Checked Out)
+                    </span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if b.is_active %}
+                    <span class="badge badge-active">Active</span>
+                  {% else %}
+                    <span class="badge badge-unavailable">Inactive</span>
+                  {% endif %}
+                </td>
+                <td style="text-align: right;">
+                  <div style="display: inline-flex; gap: 0.4rem;">
+                    <a href="{{ url_for('books.view', book_id=b.id) }}" class="btn btn-sm btn-outline-primary">Details</a>
+                    <a href="{{ url_for('books.edit', book_id=b.id) }}" class="btn btn-sm btn-secondary">Edit</a>
+                    {% if b.available_copies > 0 and b.is_active %}
+                      <a href="{{ url_for('loans.issue_book', selected_book=b.id) }}" class="btn btn-sm btn-primary">Issue</a>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-state-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"></path></svg>
+        </div>
+        <p class="empty-state-title">No Books Found</p>
+        <p class="empty-state-desc">Try clearing your search query or add a new title to the catalogue.</p>
+        <a href="{{ url_for('books.add') }}" class="btn btn-primary btn-sm">Add New Book</a>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if books %}
+    <div class="card-footer">
+      {% include 'components/pagination.html' %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

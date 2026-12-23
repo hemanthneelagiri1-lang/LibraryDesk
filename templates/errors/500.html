@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+
+{% block title %}500 Internal Server Error{% endblock %}
+{% block page_title %}Internal Server Error{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 3rem auto; text-align: center; padding: 3rem 2rem;">
+  <div class="stat-icon dark" style="margin: 0 auto 1.5rem; width: 68px; height: 68px;">
+    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+  </div>
+  <h1 style="font-size: 2rem; color: var(--blue-oxford); margin-bottom: 0.5rem;">500 Internal Error</h1>
+  <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+    An internal application error occurred while processing your request. The technical details have been logged safely on the server.
+  </p>
+  <div>
+    <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary">Return to Dashboard</a>
+  </div>
+</div>
+{% endblock %}

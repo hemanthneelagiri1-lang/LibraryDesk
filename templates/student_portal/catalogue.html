@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+
+{% block title %}Browse &amp; Reserve Books{% endblock %}
+{% block page_title %}Department-Wise Book Catalogue{% endblock %}
+
+{% block content %}
+<!-- Department-wise Catalogue Counts -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 0.65rem; margin-bottom: 1.25rem;">
+  {% for dc in department_counts %}
+  <a href="{{ url_for('student_portal.catalogue', department=dc.department) }}"
+     style="text-decoration: none; padding: 0.75rem 0.9rem; border-radius: var(--radius-md); border: 1px solid {{ 'var(--blue-oxford)' if department == dc.department else 'var(--border-light)' }}; background: {{ 'var(--blue-oxford)' if department == dc.department else '#FFFFFF' }}; color: {{ '#FFFFFF' if department == dc.department else 'var(--blue-oxford)' }}; display: block;">
+    <div style="font-size: 0.78rem; font-weight: 700; opacity: 0.85;">{{ dc.department }}</div>
+    <div style="font-size: 1.25rem; font-weight: 800; margin-top: 0.15rem;">{{ dc.title_count }} <span style="font-size: 0.75rem; font-weight: 500;">titles</span></div>
+    <div style="font-size: 0.72rem; opacity: 0.8;">{{ dc.available_copies }} / {{ dc.total_copies }} avail.</div>
+  </a>
+  {% endfor %}
+</div>
+
+<div class="card" style="padding: 1.25rem; margin-bottom: 1.5rem;">
+  <form method="GET" action="{{ url_for('student_portal.catalogue') }}" style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end;">
+    <div style="flex: 2; min-width: 220px;">
+      <label class="form-label" for="search">Search Books</label>
+      <input type="text" id="search" name="search" class="form-control" value="{{ search }}" placeholder="Search by title, author, ISBN, or publisher">
+    </div>
+    <div style="flex: 1; min-width: 150px;">
+      <label class="form-label" for="department">Department</label>
+      <select id="department" name="department" class="form-control">
+        <option value="">All Departments</option>
+        {% for dept in departments %}
+        <option value="{{ dept }}" {{ 'selected' if department == dept else '' }}>{{ dept }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="flex: 1; min-width: 170px;">
+      <label class="form-label" for="category">Category</label>
+      <select id="category" name="category" class="form-control">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+        <option value="{{ cat }}" {{ 'selected' if category == cat else '' }}>{{ cat }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="{{ url_for('student_portal.catalogue') }}" class="btn btn-secondary">Reset</a>
+  </form>
+</div>
+
+<div class="card" style="padding: 1.5rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+    <h2 style="font-size: 1.1rem; color: var(--blue-oxford); margin: 0;">Catalogue ({{ total }} titles)</h2>
+    <a href="{{ url_for('student_portal.reservations') }}" class="btn btn-secondary">View My Reservations</a>
+  </div>
+
+  {% if books %}
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Book</th>
+          <th>Department &amp; Category</th>
+          <th>Shelf</th>
+          <th>Availability</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for book in books %}
+        <tr>
+          <td>
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+              <img src="{{ url_for('static', filename=book.resolved_cover) }}"
+                   onerror="this.onerror=null;this.src='{{ url_for('static', filename='images/covers/fallback.svg') }}';"
+                   alt="{{ book.title }} cover"
+                   style="width: 40px; height: 54px; border-radius: 4px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--border-light);">
+              <div>
+                <strong>{{ book.title }}</strong><br>
+                <small style="color: var(--text-muted);">{{ book.author }} &bull; {{ book.publisher }} ({{ book.publication_year }})</small>
+                {% if book.isbn %}<br><small style="color: var(--text-muted);">ISBN: {{ book.isbn }}</small>{% endif %}
+              </div>
+            </div>
+          </td>
+          <td>
+            {% if book.department %}<span class="badge badge-primary">{{ book.department }}</span>{% endif %}
+            <span class="badge badge-secondary">{{ book.category }}</span>
+          </td>
+          <td>{{ book.shelf_location }}</td>
+          <td>
+            {% if book.available_copies > 0 %}
+            <span class="badge badge-success">{{ book.available_copies }} / {{ book.total_copies }} Available</span>
+            {% else %}
+            <span class="badge badge-warning">0 / {{ book.total_copies }} (Waitlist Open)</span>
+            {% endif %}
+          </td>
+          <td>
+            <form action="{{ url_for('student_portal.create_reservation', book_id=book.id) }}" method="POST" style="display: inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn {{ 'btn-primary' if book.available_copies > 0 else 'btn-secondary' }}" style="padding: 0.45rem 0.85rem; font-size: 0.85rem;">
+                {{ 'Reserve for Pickup' if book.available_copies > 0 else 'Join FIFO Queue' }}
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include 'components/pagination.html' %}
+  {% else %}
+  <p style="color: var(--text-muted);">No books matched your search criteria.</p>
+  {% endif %}
+</div>
+{% endblock %}

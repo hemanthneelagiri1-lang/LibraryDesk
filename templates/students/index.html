@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+
+{% block title %}Registered Students{% endblock %}
+{% block page_title %}Student Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-title">
+    <h1>Registered Students</h1>
+    <span class="page-header-subtitle">Manage student borrower profiles, cards, and circulation limits</span>
+  </div>
+  <a href="{{ url_for('students.register') }}" class="btn btn-primary">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+    <span>Register New Student</span>
+  </a>
+</div>
+
+<!-- Filter Bar -->
+<form method="GET" action="{{ url_for('students.index') }}" class="filter-bar">
+  <div class="filter-input-wrapper">
+    <input type="text" name="search" class="form-control" placeholder="Search by name, code or email..." value="{{ search }}">
+  </div>
+  <div style="min-width: 180px;">
+    <input type="text" name="department" class="form-control" placeholder="Filter by department..." value="{{ department }}">
+  </div>
+  <div style="min-width: 140px;">
+    <select name="status" class="form-select">
+      <option value="">All Statuses</option>
+      <option value="active" {{ 'selected' if status_filter == 'active' else '' }}>Active Only</option>
+      <option value="inactive" {{ 'selected' if status_filter == 'inactive' else '' }}>Inactive Only</option>
+    </select>
+  </div>
+  <button type="submit" class="btn btn-dark btn-sm">Filter</button>
+  {% if search or department or status_filter %}
+    <a href="{{ url_for('students.index') }}" class="btn btn-secondary btn-sm">Reset</a>
+  {% endif %}
+</form>
+
+<div class="card">
+  <div class="card-body" style="padding: 0;">
+    {% if students %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Student Code</th>
+              <th>Full Name</th>
+              <th>Department</th>
+              <th>Year</th>
+              <th>Phone</th>
+              <th>Active Loans</th>
+              <th>Status</th>
+              <th style="text-align: right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in students %}
+              <tr>
+                <td><strong><code>{{ s.student_code }}</code></strong></td>
+                <td>{{ s.full_name }}</td>
+                <td>{{ s.department }}</td>
+                <td>Year {{ s.year_of_study }}</td>
+                <td>{{ s.phone }}</td>
+                <td>
+                  <span class="badge {{ 'badge-active' if s.active_loans > 0 else 'badge-returned' }}">
+                    {{ s.active_loans }} / 3 books
+                  </span>
+                </td>
+                <td>
+                  {% if s.is_active %}
+                    <span class="badge badge-active">Active</span>
+                  {% else %}
+                    <span class="badge badge-unavailable">Inactive</span>
+                  {% endif %}
+                </td>
+                <td style="text-align: right;">
+                  <div style="display: inline-flex; gap: 0.4rem;">
+                    <a href="{{ url_for('students.view', student_id=s.id) }}" class="btn btn-sm btn-outline-primary">Profile</a>
+                    <a href="{{ url_for('students.edit', student_id=s.id) }}" class="btn btn-sm btn-secondary">Edit</a>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-state-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+        </div>
+        <p class="empty-state-title">No Students Found</p>
+        <p class="empty-state-desc">No registered students match your current search criteria.</p>
+        <a href="{{ url_for('students.register') }}" class="btn btn-primary btn-sm">Register New Student</a>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if students %}
+    <div class="card-footer">
+      {% include 'components/pagination.html' %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

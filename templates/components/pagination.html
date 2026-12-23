@@ -1,0 +1,37 @@
+{% if total_pages > 1 %}
+<div class="pagination-wrapper">
+  <div class="pagination-info">
+    Showing page <strong>{{ page }}</strong> of <strong>{{ total_pages }}</strong> (Total records: <strong>{{ total }}</strong>)
+  </div>
+  <ul class="pagination">
+    <li>
+      <a href="{{ page_url(page - 1) if page > 1 else '#' }}"
+         class="page-item-link {{ 'disabled' if page <= 1 else '' }}"
+         aria-label="Previous">
+        &laquo;
+      </a>
+    </li>
+
+    {% for p in range(1, total_pages + 1) %}
+      {% if p == 1 or p == total_pages or (p >= page - 2 and p <= page + 2) %}
+        <li>
+          <a href="{{ page_url(p) }}"
+             class="page-item-link {{ 'active' if p == page else '' }}">
+            {{ p }}
+          </a>
+        </li>
+      {% elif p == page - 3 or p == page + 3 %}
+        <li style="display:flex;align-items:center;padding:0 4px;color:var(--text-muted);">&hellip;</li>
+      {% endif %}
+    {% endfor %}
+
+    <li>
+      <a href="{{ page_url(page + 1) if page < total_pages else '#' }}"
+         class="page-item-link {{ 'disabled' if page >= total_pages else '' }}"
+         aria-label="Next">
+        &raquo;
+      </a>
+    </li>
+  </ul>
+</div>
+{% endif %}

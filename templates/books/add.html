@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+
+{% block title %}Add New Book{% endblock %}
+{% block page_title %}Catalogue New Book{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-title">
+    <h1>Add New Book to Catalogue</h1>
+    <span class="page-header-subtitle">Record book metadata and initialize physical inventory stock</span>
+  </div>
+  <a href="{{ url_for('books.index') }}" class="btn btn-secondary">Back to Catalogue</a>
+</div>
+
+<div class="card" style="max-width: 850px; margin: 0 auto;">
+  <div class="card-header">
+    <span class="card-title">Book Specifications</span>
+  </div>
+  <div class="card-body">
+    <form action="{{ url_for('books.add') }}" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label class="form-label" for="title">Book Title <span class="required">*</span></label>
+          <input type="text" id="title" name="title" class="form-control" placeholder="e.g. Operating System Concepts" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="author">Author(s) <span class="required">*</span></label>
+          <input type="text" id="author" name="author" class="form-control" placeholder="e.g. Abraham Silberschatz, Peter B. Galvin" required>
+        </div>
+      </div>
+
+      <div class="form-grid-3">
+        <div class="form-group">
+          <label class="form-label" for="isbn">ISBN (10 or 13)</label>
+          <input type="text" id="isbn" name="isbn" class="form-control" placeholder="e.g. 978-1118063330">
+          <span class="form-hint">Optional standard identifier.</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="publisher">Publisher <span class="required">*</span></label>
+          <input type="text" id="publisher" name="publisher" class="form-control" placeholder="e.g. Wiley" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="category">Category / Subject <span class="required">*</span></label>
+          <input type="text" id="category" name="category" list="category_list" class="form-control" placeholder="e.g. Computer Science" required>
+          <datalist id="category_list">
+            {% for cat in categories %}
+              <option value="{{ cat }}">
+            {% endfor %}
+          </datalist>
+        </div>
+      </div>
+
+      <div class="form-grid-3">
+        <div class="form-group">
+          <label class="form-label" for="publication_year">Publication Year <span class="required">*</span></label>
+          <input type="number" id="publication_year" name="publication_year" class="form-control" value="2024" min="1900" max="2099" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="total_copies">Total Physical Copies <span class="required">*</span></label>
+          <input type="number" id="total_copies" name="total_copies" class="form-control" value="3" min="1" max="500" required>
+          <span class="form-hint">Copies in circulation.</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="shelf_location">Shelf / Bay Location <span class="required">*</span></label>
+          <input type="text" id="shelf_location" name="shelf_location" class="form-control" placeholder="e.g. CS-Rack-3-B" required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="description">Book Description / Synopsis</label>
+        <textarea id="description" name="description" class="form-control" rows="3" placeholder="Brief outline of the contents, edition, or notes..."></textarea>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-light);">
+        <a href="{{ url_for('books.index') }}" class="btn btn-secondary">Cancel</a>
+        <button type="submit" class="btn btn-primary">Save Book to Catalogue</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

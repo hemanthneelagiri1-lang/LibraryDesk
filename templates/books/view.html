@@ -1,0 +1,208 @@
+{% extends 'base.html' %}
+
+{% block title %}Book Details — {{ detail.book.title }}{% endblock %}
+{% block page_title %}Book Information{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-title" style="display: flex; align-items: center; gap: 1rem;">
+    <img src="{{ url_for('static', filename=detail.book.resolved_cover) }}"
+         onerror="this.onerror=null;this.src='{{ url_for('static', filename='images/covers/fallback.svg') }}';"
+         alt="{{ detail.book.title }} cover"
+         style="width: 56px; height: 76px; border-radius: 6px; object-fit: cover; border: 1px solid var(--border-light);">
+    <div>
+      <h1>{{ detail.book.title }}</h1>
+      <span class="page-header-subtitle">By <strong>{{ detail.book.author }}</strong> &bull; Category: {{ detail.book.category }}{% if detail.book.department %} &bull; Dept: <strong>{{ detail.book.department }}</strong>{% endif %}</span>
+    </div>
+  </div>
+  <div style="display: flex; gap: 0.75rem;">
+    {% if detail.book.available_copies > 0 and detail.book.is_active %}
+      <a href="{{ url_for('loans.issue_book', selected_book=detail.book.id) }}" class="btn btn-primary">
+        Issue This Book
+      </a>
+    {% endif %}
+    <a href="{{ url_for('books.edit', book_id=detail.book.id) }}" class="btn btn-secondary">
+      Edit Book
+    </a>
+    <form action="{{ url_for('books.toggle_status', book_id=detail.book.id) }}" method="POST" style="margin: 0;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-sm {{ 'btn-dark' if detail.book.is_active else 'btn-primary' }}" style="height: 100%;">
+        {{ 'Deactivate' if detail.book.is_active else 'Activate' }}
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- Stock & Info Metrics -->
+<div class="stats-grid">
+  <div class="card stat-card">
+    <div class="stat-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"></path></svg>
+    </div>
+    <div class="stat-details">
+      <span class="stat-value">{{ detail.book.total_copies }}</span>
+      <span class="stat-label">Total Physical Copies</span>
+    </div>
+  </div>
+
+  <div class="card stat-card">
+    <div class="stat-icon {{ 'dark' if detail.book.available_copies == 0 else '' }}">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="m9 12 2 2 4-4"></path></svg>
+    </div>
+    <div class="stat-details">
+      <span class="stat-value">{{ detail.book.available_copies }}</span>
+      <span class="stat-label">Available on Shelf</span>
+    </div>
+  </div>
+
+  <div class="card stat-card">
+    <div class="stat-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
+    </div>
+    <div class="stat-details">
+      <span class="stat-value">{{ detail.currently_borrowed }}</span>
+      <span class="stat-label">Currently Checked Out</span>
+    </div>
+  </div>
+
+  <div class="card stat-card">
+    <div class="stat-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+    </div>
+    <div class="stat-details">
+      <span class="stat-value" style="font-size: 1.3rem;">{{ detail.book.shelf_location }}</span>
+      <span class="stat-label">Shelf Location</span>
+    </div>
+  </div>
+</div>
+
+<!-- Bibliographic Details Card -->
+<div class="card" style="margin-bottom: 2rem;">
+  <div class="card-header">
+    <span class="card-title">Bibliographic Details</span>
+  </div>
+  <div class="card-body">
+    <div class="form-grid-3" style="margin-bottom: 1rem;">
+      <div>
+        <span class="stat-label">ISBN</span>
+        <p><strong>{{ detail.book.isbn or 'Not Assigned' }}</strong></p>
+      </div>
+      <div>
+        <span class="stat-label">Publisher</span>
+        <p><strong>{{ detail.book.publisher }}</strong></p>
+      </div>
+      <div>
+        <span class="stat-label">Publication Year</span>
+        <p><strong>{{ detail.book.publication_year }}</strong></p>
+      </div>
+    </div>
+    {% if detail.book.description %}
+      <div>
+        <span class="stat-label">Description</span>
+        <p style="margin-top: 0.25rem;">{{ detail.book.description }}</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Currently Borrowed Copies (Active Loans) -->
+<div class="card" style="margin-bottom: 2rem;">
+  <div class="card-header">
+    <span class="card-title">Currently Borrowed Copies (Active Loans)</span>
+    <span class="badge badge-active">{{ detail.currently_borrowed }} Active</span>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    {% if detail.active_loans %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Borrower Student</th>
+              <th>Department</th>
+              <th>Issue Date</th>
+              <th>Due Date</th>
+              <th style="text-align: right;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for loan in detail.active_loans %}
+              <tr>
+                <td>
+                  <strong>{{ loan.student_name }}</strong><br>
+                  <small style="color: var(--text-muted);">{{ loan.student_code }}</small>
+                </td>
+                <td>{{ loan.student_dept }}</td>
+                <td>{{ loan.issue_date | format_date }}</td>
+                <td>{{ loan.due_date | format_date }}</td>
+                <td style="text-align: right;">
+                  <form action="{{ url_for('loans.return_workflow') }}" method="POST" style="margin: 0;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="loan_id" value="{{ loan.id }}">
+                    <button type="submit" class="btn btn-sm btn-primary" onclick="return confirm('Process return of this book?');">
+                      Process Return
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p class="empty-state-title">No Copies Currently Checked Out</p>
+        <p class="empty-state-desc">All physical copies of this title are safely available on the library shelf.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Past Circulation History -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Historical Circulation Log</span>
+    <span style="font-size: 0.88rem; color: var(--text-muted);">Total Historical Issues: {{ detail.history_loans | length }}</span>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    {% if detail.history_loans %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Issue Date</th>
+              <th>Due Date</th>
+              <th>Return Date</th>
+              <th>Assessed Fine</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for loan in detail.history_loans %}
+              <tr>
+                <td>{{ loan.student_name }} ({{ loan.student_code }})</td>
+                <td>{{ loan.issue_date | format_date }}</td>
+                <td>{{ loan.due_date | format_date }}</td>
+                <td>{{ loan.return_date | format_date if loan.return_date else '—' }}</td>
+                <td>{{ loan.fine_amount | currency }}</td>
+                <td>
+                  {% if loan.status == 'ACTIVE' %}
+                    <span class="badge badge-active">Active</span>
+                  {% else %}
+                    <span class="badge badge-returned">Returned</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p class="empty-state-title">No Prior Borrowing History</p>
+        <p class="empty-state-desc">This title has not yet completed any prior loan cycles.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

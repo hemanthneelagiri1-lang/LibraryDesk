@@ -1,0 +1,29 @@
+<header class="topbar">
+  <div class="topbar-left">
+    <button class="mobile-toggle-btn" id="sidebarToggle" aria-label="Toggle Navigation">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+    </button>
+    <div class="topbar-title">{% block page_title %}{% endblock %}</div>
+  </div>
+
+  <div class="topbar-right">
+    <a href="{{ url_for('loans.issue_book') }}" class="btn btn-sm btn-primary">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+      <span>Quick Issue</span>
+    </a>
+    <a href="{{ url_for('loans.return_workflow') }}" class="btn btn-sm btn-dark">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="9 14 4 9 9 4"></polyline>
+        <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+      </svg>
+      <span>Quick Return</span>
+    </a>
+  </div>
+</header>

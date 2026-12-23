@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+
+{% block title %}Institutional Reports{% endblock %}
+{% block page_title %}Reports & Analytics Hub{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-title">
+    <h1>Institutional Reports & Audit Center</h1>
+    <span class="page-header-subtitle">Standard college library reports with real-time database queries, print layouts, and CSV export</span>
+  </div>
+</div>
+
+<div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));">
+  <!-- 1. All Students -->
+  <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+    <div class="card-body">
+      <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+        <div class="stat-icon" style="width: 42px; height: 42px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+        </div>
+        <h3 class="card-title" style="font-size: 1.1rem;">Registered Students</h3>
+      </div>
+      <p style="font-size: 0.88rem; color: var(--text-muted);">
+        Complete roster of students by department, contact information, and enrollment status.
+      </p>
+    </div>
+    <div class="card-footer" style="background: transparent; border-top: 1px solid var(--border-light);">
+      <a href="{{ url_for('reports.view_report', report_type='students') }}" class="btn btn-sm btn-outline-primary">View Report</a>
+      <a href="{{ url_for('reports.export_csv', report_type='students') }}" class="btn btn-sm btn-secondary">CSV Export</a>
+    </div>
+  </div>
+
+  <!-- 2. All Books -->
+  <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+    <div class="card-body">
+      <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+        <div class="stat-icon" style="width: 42px; height: 42px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"></path></svg>
+        </div>
+        <h3 class="card-title" style="font-size: 1.1rem;">All Books Catalogue</h3>
+      </div>
+      <p style="font-size: 0.88rem; color: var(--text-muted);">
+        Complete bibliographic catalogue of all titles, copies, publishers, and shelf allocations.
+      </p>
+    </div>
+    <div class="card-footer" style="background: transparent; border-top: 1px solid var(--border-light);">
+      <a href="{{ url_for('reports.view_report', report_type='books') }}" class="btn btn-sm btn-outline-primary">View Report</a>
+      <a href="{{ url_for('reports.export_csv', report_type='books') }}" class="btn btn-sm btn-secondary">CSV Export</a>
+    </div>
+  </div>
+
+  <!-- 3. Available Books -->
+  <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+    <div class="card-body">
+      <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+        <div class="stat-icon" style="width: 42px; height: 42px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="m9 12 2 2 4-4"></path></svg>
+        </div>
+        <h3 class="card-title" style="font-size: 1.1rem;">Available Shelf Inventory</h3>
+      </div>
+      <p style="font-size: 0.88rem; color: var(--text-muted);">
+        List of all titles with available physical copies currently ready for student borrowing.
+      </p>
+    </div>
+    <div class="card-footer" style="background: transparent; border-top: 1px solid var(--border-light);">
+      <a href="{{ url_for('reports.view_report', report_type='available_books') }}" class="btn btn-sm btn-outline-primary">View Report</a>
+      <a href="{{ url_for('reports.export_csv', report_type='available_books') }}" class="btn btn-sm btn-secondary">CSV Export</a>
+    </div>
+  </div>
+
+  <!-- 4. Issued Books (Active) -->
+  <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+    <div class="card-body">
+      <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+        <div class="stat-icon dark" style="width: 42px; height: 42px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+        </div>
+        <h3 class="card-title" style="font-size: 1.1rem;">Currently Issued Books</h3>
+      </div>
+      <p style="font-size: 0.88rem; color: var(--text-muted);">
+        Active loans report showing students, due dates, and currently accrued fine estimates.
+      </p>
+    </div>
+    <div class="card-footer" style="background: transparent; border-top: 1px solid var(--border-light);">
+      <a href="{{ url_for('reports.view_report', report_type='issued_books') }}" class="btn btn-sm btn-outline-primary">View Report</a>
+      <a href="{{ url_for('reports.export_csv', report_type='issued_books') }}" class="btn btn-sm btn-secondary">CSV Export</a>
+    </div>
+  </div>
+
+  <!-- 5. Overdue Books (Defaulters) -->
+  <div class="card" style="display: flex; flex-direction: column; justify-content: space-between; border-left: 4px solid var(--blue-oxford);">
+    <div class="card-body">
+      <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+        <div class="stat-icon dark" style="width: 42px; height: 42px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path></svg>
+        </div>
+        <h3 class="card-title" style="font-size: 1.1rem;">Overdue Defaulters</h3>
+      </div>
+      <p style="font-size: 0.88rem; color: var(--text-muted);">
+        Overdue borrowers past the 14-day borrowing threshold with calculated daily penalty fines.
+      </p>
+    </div>
+    <div class="card-footer" style="background: transparent; border-top: 1px solid var(--border-light);">
+      <a href="{{ url_for('reports.view_report', report_type='overdue_books') }}" class="btn btn-sm btn-primary">View Report</a>
+      <a href="{{ url_for('reports.export_csv', report_type='overdue_books') }}" class="btn btn-sm btn-secondary">CSV Export</a>
+    </div>
+  </div>
+
+  <!-- 6. Returned Books -->
+  <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+    <div class="card-body">
+      <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+        <div class="stat-icon" style="width: 42px; height: 42px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </div>
+        <h3 class="card-title" style="font-size: 1.1rem;">Returned Loans Log</h3>
+      </div>
+      <p style="font-size: 0.88rem; color: var(--text-muted);">
+        Historical record of completed returns with actual return dates and final assessed fines.
+      </p>
+    </div>
+    <div class="card-footer" style="background: transparent; border-top: 1px solid var(--border-light);">
+      <a href="{{ url_for('reports.view_report', report_type='returned_books') }}" class="btn btn-sm btn-outline-primary">View Report</a>
+      <a href="{{ url_for('reports.export_csv', report_type='returned_books') }}" class="btn btn-sm btn-secondary">CSV Export</a>
+    </div>
+  </div>
+
+  <!-- 7. Fine Collections Audit -->
+  <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+    <div class="card-body">
+      <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+        <div class="stat-icon" style="width: 42px; height: 42px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+        </div>
+        <h3 class="card-title" style="font-size: 1.1rem;">Fine Collections Ledger</h3>
+      </div>
+      <p style="font-size: 0.88rem; color: var(--text-muted);">
+        Audited payment transactions, receipt numbers, payment modes, and cashier/librarian logs.
+      </p>
+    </div>
+    <div class="card-footer" style="background: transparent; border-top: 1px solid var(--border-light);">
+      <a href="{{ url_for('reports.view_report', report_type='fine_collections') }}" class="btn btn-sm btn-outline-primary">View Report</a>
+      <a href="{{ url_for('reports.export_csv', report_type='fine_collections') }}" class="btn btn-sm btn-secondary">CSV Export</a>
+    </div>
+  </div>
+
+  <!-- 8. Outstanding Fine Balances -->
+  <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+    <div class="card-body">
+      <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+        <div class="stat-icon dark" style="width: 42px; height: 42px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line></svg>
+        </div>
+        <h3 class="card-title" style="font-size: 1.1rem;">Outstanding Fines</h3>
+      </div>
+      <p style="font-size: 0.88rem; color: var(--text-muted);">
+        Detailed ledger of unpaid or partially paid overdue fines requiring student settlement.
+      </p>
+    </div>
+    <div class="card-footer" style="background: transparent; border-top: 1px solid var(--border-light);">
+      <a href="{{ url_for('reports.view_report', report_type='outstanding_fines') }}" class="btn btn-sm btn-outline-primary">View Report</a>
+      <a href="{{ url_for('reports.export_csv', report_type='outstanding_fines') }}" class="btn btn-sm btn-secondary">CSV Export</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

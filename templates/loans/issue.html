@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% block title %}Issue Book{% endblock %}
+{% block page_title %}Book Circulation Desk{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-title">
+    <h1>Issue Book to Student</h1>
+    <span class="page-header-subtitle">Standard 14-day borrowing cycle &bull; Enforces maximum 3 active books limit</span>
+  </div>
+  <a href="{{ url_for('loans.history') }}" class="btn btn-secondary">Circulation Log</a>
+</div>
+
+<div class="card" style="max-width: 850px; margin: 0 auto;">
+  <div class="card-header">
+    <span class="card-title">Book Issue Requisition Form</span>
+  </div>
+  <div class="card-body">
+    <form action="{{ url_for('loans.issue_book') }}" method="POST" id="issueForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <!-- Student Selection -->
+      <div class="form-group">
+        <label class="form-label" for="student_id">Select Student <span class="required">*</span></label>
+        <select id="student_id" name="student_id" class="form-select" required onchange="updateBorrowerPreview();">
+          <option value="">-- Choose registered student --</option>
+          {% for s in students %}
+            <option value="{{ s.id }}"
+                    data-code="{{ s.student_code }}"
+                    data-name="{{ s.full_name }}"
+                    data-active-loans="{{ s.active_loans }}"
+                    data-dept="{{ s.department }}"
+                    {{ 'selected' if pre_student_id == s.id else '' }}>
+              {{ s.student_code }} — {{ s.full_name }} ({{ s.department }}) [{{ s.active_loans }}/3 active books]
+            </option>
+          {% endfor %}
+        </select>
+        <div id="studentCapacityAlert" style="margin-top: 0.5rem; display: none;"></div>
+      </div>
+
+      <!-- Book Selection -->
+      <div class="form-group">
+        <label class="form-label" for="book_id">Select Book from Inventory <span class="required">*</span></label>
+        <select id="book_id" name="book_id" class="form-select" required onchange="updateBookPreview();">
+          <option value="">-- Choose book title with available copies --</option>
+          {% for b in books %}
+            <option value="{{ b.id }}"
+                    data-title="{{ b.title }}"
+                    data-author="{{ b.author }}"
+                    data-available="{{ b.available_copies }}"
+                    data-total="{{ b.total_copies }}"
+                    data-shelf="{{ b.shelf_location }}"
+                    {{ 'selected' if pre_book_id == b.id else '' }}>
+              {{ b.title }} by {{ b.author }} [{{ b.available_copies }} of {{ b.total_copies }} available &bull; Shelf: {{ b.shelf_location }}]
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Dates Confirmation Grid -->
+      <div class="form-grid-2" style="background-color: var(--bg-main); padding: 1.25rem; border-radius: var(--radius-md); border: 1px solid var(--border-light); margin-bottom: 1.5rem;">
+        <div>
+          <label class="form-label" style="margin-bottom: 0.2rem;">Official Issue Date</label>
+          <div style="font-size: 1.1rem; font-weight: 700; color: var(--blue-oxford);">
+            {{ issue_date | format_date }}
+          </div>
+          <small style="color: var(--text-muted);">Recorded server-side as today's date</small>
+        </div>
+        <div>
+          <label class="form-label" style="margin-bottom: 0.2rem;">Calculated Due Date</label>
+          <div style="font-size: 1.1rem; font-weight: 700; color: var(--blue-oxford);">
+            {{ preview_due_date | format_date }}
+          </div>
+          <small style="color: var(--text-muted);">Default 14-day loan duration</small>
+        </div>
+      </div>
+
+      <!-- Institutional Rules Notice -->
+      <div style="background-color: var(--vista-blue-light); border: 1px solid var(--vista-blue); padding: 1rem; border-radius: var(--radius-md); margin-bottom: 1.5rem; font-size: 0.88rem; color: var(--blue-oxford);">
+        <strong>Borrowing Policy Highlights:</strong>
+        <ul style="margin-left: 1.25rem; margin-top: 0.35rem;">
+          <li>Students may hold up to 3 active books simultaneously.</li>
+          <li>Duplicate active issues of the same book title to the same student are strictly prohibited.</li>
+          <li>Overdue returns incur a fine rate of <strong>₹2.00 per day</strong>.</li>
+        </ul>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+        <a href="{{ url_for('dashboard.index') }}" class="btn btn-secondary">Cancel</a>
+        <button type="submit" id="submitIssueBtn" class="btn btn-primary" onclick="return confirm('Confirm issuing this book to the selected student?');">
+          Confirm and Issue Book
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function updateBorrowerPreview() {
+    const sel = document.getElementById('student_id');
+    const alertDiv = document.getElementById('studentCapacityAlert');
+    const submitBtn = document.getElementById('submitIssueBtn');
+    const opt = sel.options[sel.selectedIndex];
+
+    if (!opt || !opt.value) {
+      alertDiv.style.display = 'none';
+      submitBtn.disabled = false;
+      return;
+    }
+
+    const activeCount = parseInt(opt.getAttribute('data-active-loans') || '0');
+    if (activeCount >= 3) {
+      alertDiv.innerHTML = `
+        <div class="alert alert-danger" style="margin: 0; padding: 0.65rem 1rem;">
+          Borrowing Limit Reached: This student already holds 3 unreturned books.
+        </div>`;
+      alertDiv.style.display = 'block';
+      submitBtn.disabled = true;
+    } else {
+      const remaining = 3 - activeCount;
+      alertDiv.innerHTML = `
+        <div class="alert alert-success" style="margin: 0; padding: 0.65rem 1rem;">
+          Eligible: Student currently holds ${activeCount} active books (${remaining} remaining borrowing capacity).
+        </div>`;
+      alertDiv.style.display = 'block';
+      submitBtn.disabled = false;
+    }
+  }
+
+  // Run on page load in case pre-selected
+  document.addEventListener('DOMContentLoaded', updateBorrowerPreview);
+</script>
+{% endblock %}

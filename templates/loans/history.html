@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+
+{% block title %}Circulation History{% endblock %}
+{% block page_title %}Circulation History & Loans Audit{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-title">
+    <h1>Circulation Loan History</h1>
+    <span class="page-header-subtitle">Comprehensive ledger of active, overdue, and completed book borrowing transactions</span>
+  </div>
+  <div style="display: flex; gap: 0.75rem;">
+    <a href="{{ url_for('loans.issue_book') }}" class="btn btn-primary">Issue Book</a>
+    <a href="{{ url_for('loans.return_workflow') }}" class="btn btn-dark">Return Book</a>
+  </div>
+</div>
+
+<!-- Tabs & Status Filters -->
+<div style="display: flex; gap: 0.5rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-medium); padding-bottom: 0.75rem;">
+  <a href="{{ url_for('loans.history') }}" class="btn btn-sm {{ 'btn-primary' if not status else 'btn-secondary' }}">All Circulation ({{ total if not status else '' }})</a>
+  <a href="{{ url_for('loans.history', status='ACTIVE') }}" class="btn btn-sm {{ 'btn-primary' if status == 'ACTIVE' else 'btn-secondary' }}">Active Issues</a>
+  <a href="{{ url_for('loans.history', status='OVERDUE') }}" class="btn btn-sm {{ 'btn-primary' if status == 'OVERDUE' else 'btn-secondary' }}">Overdue Loans</a>
+  <a href="{{ url_for('loans.history', status='RETURNED') }}" class="btn btn-sm {{ 'btn-primary' if status == 'RETURNED' else 'btn-secondary' }}">Completed Returns</a>
+</div>
+
+<!-- Filter Bar -->
+<form method="GET" action="{{ url_for('loans.history') }}" class="filter-bar">
+  <input type="hidden" name="status" value="{{ status }}">
+  <div class="filter-input-wrapper">
+    <input type="text" name="search" class="form-control" placeholder="Search by student, student code, or book title..." value="{{ search }}">
+  </div>
+  <div style="min-width: 140px;">
+    <input type="date" name="start_date" class="form-control" title="Issue Date From" value="{{ start_date or '' }}">
+  </div>
+  <div style="min-width: 140px;">
+    <input type="date" name="end_date" class="form-control" title="Issue Date To" value="{{ end_date or '' }}">
+  </div>
+  <button type="submit" class="btn btn-dark btn-sm">Filter</button>
+  {% if search or start_date or end_date or status %}
+    <a href="{{ url_for('loans.history') }}" class="btn btn-secondary btn-sm">Reset</a>
+  {% endif %}
+</form>
+
+<div class="card">
+  <div class="card-body" style="padding: 0;">
+    {% if loans %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Loan ID</th>
+              <th>Student</th>
+              <th>Book Title</th>
+              <th>Issue Date</th>
+              <th>Due Date</th>
+              <th>Return Date</th>
+              <th>Fine</th>
+              <th>Status</th>
+              <th style="text-align: right;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for loan in loans %}
+              <tr>
+                <td><code>#LN-{{ "%04d"|format(loan.id) }}</code></td>
+                <td>
+                  <strong>{{ loan.student_name }}</strong><br>
+                  <small style="color: var(--text-muted);">{{ loan.student_code }}</small>
+                </td>
+                <td>
+                  <strong>{{ loan.book_title }}</strong><br>
+                  <small style="color: var(--text-muted);">{{ loan.book_author }}</small>
+                </td>
+                <td>{{ loan.issue_date | format_date }}</td>
+                <td>{{ loan.due_date | format_date }}</td>
+                <td>{{ loan.return_date | format_date if loan.return_date else '—' }}</td>
+                <td>
+                  {% if loan.status == 'RETURNED' %}
+                    <strong>{{ loan.fine_amount | currency }}</strong>
+                    {% if loan.outstanding_balance > 0 %}
+                      <br><small style="color: var(--blue-oxford); font-weight: bold;">Due: {{ loan.outstanding_balance | currency }}</small>
+                    {% endif %}
+                  {% else %}
+                    <span style="color: {{ 'var(--blue-oxford)' if loan.current_fine > 0 else 'var(--text-muted)' }};">
+                      {{ loan.current_fine | currency }} (est.)
+                    </span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if loan.status == 'ACTIVE' %}
+                    {% if loan.overdue_days > 0 %}
+                      <span class="badge badge-overdue">Overdue ({{ loan.overdue_days }}d)</span>
+                    {% else %}
+                      <span class="badge badge-active">Active</span>
+                    {% endif %}
+                  {% else %}
+                    <span class="badge badge-returned">Returned</span>
+                  {% endif %}
+                </td>
+                <td style="text-align: right;">
+                  {% if loan.status == 'ACTIVE' %}
+                    <form action="{{ url_for('loans.return_workflow') }}" method="POST" style="margin: 0; display: inline-block;">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="loan_id" value="{{ loan.id }}">
+                      <button type="submit" class="btn btn-sm btn-primary" onclick="return confirm('Process return of this book?');">
+                        Return
+                      </button>
+                    </form>
+                  {% elif loan.outstanding_balance > 0 %}
+                    <a href="{{ url_for('loans.pay_fine', loan_id=loan.id) }}" class="btn btn-sm btn-primary">
+                      Collect Fine
+                    </a>
+                  {% else %}
+                    <span style="font-size: 0.8rem; color: var(--text-muted);">Settled</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p class="empty-state-title">No Loan Records Found</p>
+        <p class="empty-state-desc">No transaction records match the specified search or filter criteria.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if loans %}
+    <div class="card-footer">
+      {% include 'components/pagination.html' %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

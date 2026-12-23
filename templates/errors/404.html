@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+
+{% block title %}404 Not Found{% endblock %}
+{% block page_title %}Page Not Found{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 3rem auto; text-align: center; padding: 3rem 2rem;">
+  <div class="stat-icon" style="margin: 0 auto 1.5rem; width: 68px; height: 68px;">
+    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+  </div>
+  <h1 style="font-size: 2rem; color: var(--blue-oxford); margin-bottom: 0.5rem;">404 — Page Not Found</h1>
+  <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+    The requested library resource, record, or URL could not be located in the system.
+  </p>
+  <div>
+    <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary">Return to Dashboard</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block title %}My Profile{% endblock %}
+{% block page_title %}My Student Profile{% endblock %}
+
+{% block content %}
+<div class="card" style="padding: 1.75rem; max-width: 760px;">
+  <div style="display: flex; align-items: center; gap: 1.25rem; margin-bottom: 1.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--border-light);">
+    {% if student.profile_image %}
+    <img src="{{ url_for('static', filename=student.profile_image) }}" alt="Student Profile Photo" style="width: 84px; height: 84px; border-radius: 50%; object-fit: cover; border: 3px solid var(--vista-blue);">
+    {% else %}
+    <div style="width: 84px; height: 84px; border-radius: 50%; background: var(--vista-blue); color: var(--blue-oxford); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 2rem;">
+      {{ student.full_name[:1] }}
+    </div>
+    {% endif %}
+    <div>
+      <h2 style="font-size: 1.25rem; color: var(--blue-oxford); margin: 0;">{{ student.full_name }}</h2>
+      <p style="font-size: 0.9rem; color: var(--text-muted); margin: 0.25rem 0 0;">
+        Roll / Student Code: <strong>{{ student.student_code }}</strong>
+      </p>
+    </div>
+  </div>
+
+  <form action="{{ url_for('student_portal.profile') }}" method="POST" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem;">
+      <div class="form-group">
+        <label class="form-label" for="full_name">Full Name</label>
+        <input type="text" id="full_name" name="full_name" class="form-control" value="{{ student.full_name }}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="email">Email Address</label>
+        <input type="email" id="email" name="email" class="form-control" value="{{ student.email }}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="phone">Phone Number</label>
+        <input type="text" id="phone" name="phone" class="form-control" value="{{ student.phone }}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="department">Department</label>
+        <select id="department" name="department" class="form-control" required>
+          {% for dept in departments %}
+          <option value="{{ dept }}" {{ 'selected' if student.department == dept else '' }}>{{ dept }}</option>
+          {% endfor %}
+          {% if student.department not in departments %}
+          <option value="{{ student.department }}" selected>{{ student.department }}</option>
+          {% endif %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="year_of_study">Year of Study</label>
+        <select id="year_of_study" name="year_of_study" class="form-control" required>
+          {% for yr in range(1, 7) %}
+          <option value="{{ yr }}" {{ 'selected' if student.year_of_study == yr else '' }}>Year {{ yr }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="profile_image">Profile Photo (PNG, JPG, WEBP — max 2 MB)</label>
+        <input type="file" id="profile_image" name="profile_image" class="form-control" accept=".png,.jpg,.jpeg,.webp">
+      </div>
+    </div>
+
+    <hr style="margin: 1.5rem 0; border: none; border-top: 1px solid var(--border-light);">
+    <h3 style="font-size: 1rem; color: var(--blue-oxford); margin-bottom: 0.75rem;">Change Portal Password (Optional)</h3>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem;">
+      <div class="form-group">
+        <label class="form-label" for="new_password">New Password</label>
+        <input type="password" id="new_password" name="new_password" class="form-control" minlength="6" placeholder="Leave blank to keep current">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="confirm_password">Confirm New Password</label>
+        <input type="password" id="confirm_password" name="confirm_password" class="form-control" minlength="6" placeholder="Repeat new password">
+      </div>
+    </div>
+
+    <div style="margin-top: 1.5rem; display: flex; gap: 0.75rem;">
+      <button type="submit" class="btn btn-primary">Save Profile Changes</button>
+      <a href="{{ url_for('student_portal.dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
