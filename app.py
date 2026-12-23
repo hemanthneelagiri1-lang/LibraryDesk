@@ -3,7 +3,6 @@ import os
 from decimal import Decimal
 from datetime import date, datetime
 from flask import Flask, jsonify, render_template, request, session, url_for
-from werkzeug.middleware.proxy_fix import ProxyFix
 from config import Config, get_config
 from database.connection import get_db_cursor
 from utils.security import generate_csrf_token, validate_csrf
@@ -34,10 +33,7 @@ def create_app(config_class=None):
     app = Flask(__name__)
     app.config.from_object(config_class)
 
-    # Respect reverse proxy headers (Render, Railway, Nginx) for HTTPS scheme & client IP
-    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
-
-    # Structured production logging
+    # Structured local logging
     if not app.debug and not app.testing:
         logging.basicConfig(
             level=logging.INFO,
@@ -63,7 +59,7 @@ def create_app(config_class=None):
     app.register_blueprint(home_bp)
     app.register_blueprint(mobile_connect_bp)
 
-    # Health check endpoint for hosting providers (Render, Railway, uptime monitors)
+    # Health check endpoint for verifying local database connectivity
     @app.route("/health")
     def health_check():
         try:
@@ -178,4 +174,4 @@ def create_app(config_class=None):
 app = create_app()
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=Config.PORT, debug=Config.DEBUG)
+    app.run(host=Config.HOST, port=Config.PORT, debug=Config.DEBUG)

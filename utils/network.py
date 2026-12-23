@@ -199,7 +199,7 @@ def resolve_phone_base_url(request_url_root: str = "", config_class=None, lan_ov
             "cookie_secure_mismatch": (not is_https and session_cookie_secure),
         }
 
-    # 2. Public reverse-proxy request without explicit PUBLIC_BASE_URL (e.g., Render / Cloud domain)
+    # 2. Public host request without explicit PUBLIC_BASE_URL (e.g., reverse-proxy domain)
     req_is_public_domain = bool(
         req_host and (not is_non_routable_host(req_host)) and (not is_private_lan_ip(req_host))
     )
@@ -309,7 +309,7 @@ def resolve_phone_base_url(request_url_root: str = "", config_class=None, lan_ov
         "detected_lan_ip": None,
         "warning": (
             lan_err
-            or "No active Wi-Fi or local network IPv4 address could be detected. Connect your computer and phone to the same Wi-Fi network, or set LAN_BASE_URL / PUBLIC_BASE_URL."
+            or "No active Wi-Fi or local network IPv4 address could be detected. Connect your computer and phone to the same Wi-Fi network, or set LAN_BASE_URL."
         ),
         "cookie_secure_mismatch": False,
     }

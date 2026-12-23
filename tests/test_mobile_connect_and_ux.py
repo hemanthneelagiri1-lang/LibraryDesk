@@ -327,12 +327,12 @@ def test_lan_ipv4_detection_and_url_selection_modes(monkeypatch):
     assert res_manual["mode"] == "lan_manual"
     assert res_manual["base_url"] == "http://192.168.1.55:5000"
 
-    # Mode 3: Internet / Render production mode always overrides local LAN URLs
-    monkeypatch.setattr(Config, "PUBLIC_BASE_URL", "https://librarydesk-demo.onrender.com/")
+    # Mode 3: Explicit HTTPS base URL override always takes precedence over local LAN URLs
+    monkeypatch.setattr(Config, "PUBLIC_BASE_URL", "https://librarydesk.example.edu/")
     res_net = network_utils.resolve_phone_base_url("http://127.0.0.1:5000/", Config)
     assert res_net["mode"] == "internet"
     assert res_net["is_production"] is True
-    assert res_net["base_url"] == "https://librarydesk-demo.onrender.com"
+    assert res_net["base_url"] == "https://librarydesk.example.edu"
 
     # Mode 4: Public reverse proxy domain without explicit PUBLIC_BASE_URL never exposes LAN IP
     monkeypatch.setattr(Config, "PUBLIC_BASE_URL", "")
@@ -423,12 +423,12 @@ def test_connect_phone_ui_no_localhost_fallback_and_db_resilience(monkeypatch, m
     )
     assert b"http://192.168.0.137:5000" in r_reset_lan.data
 
-    # 3. Internet PUBLIC_BASE_URL mode switches cleanly to HTTPS
-    monkeypatch.setattr(Config, "PUBLIC_BASE_URL", "https://librarydesk-public.onrender.com")
+    # 3. Explicit HTTPS override switches cleanly to HTTPS
+    monkeypatch.setattr(Config, "PUBLIC_BASE_URL", "https://librarydesk-public.example.edu")
     res_pub = client.get("/connect-phone", base_url="http://127.0.0.1:5000")
     html_pub = res_pub.data.decode("utf-8")
     assert "Internet Mode (HTTPS)" in html_pub
-    assert "https://librarydesk-public.onrender.com" in html_pub
+    assert "https://librarydesk-public.example.edu" in html_pub
 
     # 4. Offline / no LAN interface gracefully shows warning instead of localhost QR
     monkeypatch.setattr(Config, "PUBLIC_BASE_URL", "")

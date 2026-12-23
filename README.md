@@ -1,7 +1,7 @@
 # LibraryDesk — Library Book Issue, Return & Fine Management System
 
 > **A 100% complete, fully functional, professional institutional Library Management System for college libraries.**  
-> Designed and engineered for B.Tech Computer Science & Engineering (CSE) academic submission, live demonstration, and institutional deployment.
+> Designed and engineered for B.Tech Computer Science & Engineering (CSE) academic submission and local institutional demonstration.
 
 ---
 
@@ -316,55 +316,30 @@ The test suite covers:
 
 ---
 
-## 9. Production Deployment Guide (Public HTTPS URL)
+## 9. Local Windows Operation, Wi-Fi Phone Access & Database Backup
 
-LibraryDesk is production-ready with **Gunicorn** (`Procfile`), **Render Blueprint** (`render.yaml`), `ProxyFix` HTTPS support, MySQL connection pooling (`DB_POOL_SIZE`), and a `/health` readiness endpoint.
+LibraryDesk runs locally on Windows using Flask and your local MySQL server—no external cloud hosting or Render configuration is required.
 
-### Step 1: Provision Managed MySQL Database
-1. Create a managed MySQL 8.0+ database (e.g., **Aiven for MySQL**, **DigitalOcean Managed MySQL**, **AWS RDS**, or **Railway MySQL**).
-2. Note the host, port, database name (`library_management`), username, and password.
-
-### Step 2: Safely Migrate Schema & Transfer Existing Records
-> **Never reset or overwrite your local database.** Export only from local and import into the hosted MySQL server:
+### Daily Local Startup
 ```powershell
-# 1. Export your local database safely (read-only dump)
+.\.venv\Scripts\python.exe run.py
+```
+- Desktop browser URL: **`http://127.0.0.1:5000/`**
+- Database connectivity check: **`http://127.0.0.1:5000/health`** → expects `{"status": "ok", "database": "connected"}`
+
+### Local Wi-Fi Phone Access (Connect My Phone & QR Labels)
+1. Ensure your Windows laptop and mobile phone are on the **same Wi-Fi network**.
+2. Open **Connect My Phone** (`/connect-phone`) in LibraryDesk on your computer and scan the QR code from your phone camera.
+3. If Windows Defender Firewall blocks incoming Wi-Fi requests on port `5000`, allow it once in an Administrator PowerShell window:
+```powershell
+New-NetFirewallRule -DisplayName "LibraryDesk Port 5000" -Direction Inbound -Protocol TCP -LocalPort 5000 -Action Allow
+```
+
+### Safe Local Database Backup
+Create a read-only backup of your local MySQL database at any time without modifying live data:
+```powershell
 mysqldump -h localhost -u root -p --single-transaction --routines --triggers library_management > library_backup.sql
-
-# 2. Import into your hosted MySQL database
-mysql -h <HOSTED_DB_HOST> -P <HOSTED_DB_PORT> -u <HOSTED_DB_USER> -p <HOSTED_DB_NAME> < library_backup.sql
 ```
-Alternatively, point `.env` or your shell variables to the hosted DB and run idempotent migrations:
-```powershell
-.\.venv\Scripts\python.exe -m database.migrations
-.\.venv\Scripts\python.exe -m database.seed_department_books
-```
-
-### Step 3: Push Code to GitHub (Never Commit `.env`)
-Verify `.gitignore` excludes `.env`, `.venv/`, and `__pycache__/`, then push the repository to GitHub.
-
-### Step 4: Deploy to Render (or Railway / Heroku)
-1. In **Render**, click **New + -> Blueprint** (or **Web Service**) and connect your GitHub repository (`render.yaml` is pre-configured).
-2. Configure the following **Environment Variables** in Render:
-   - `FLASK_ENV=production`
-   - `FLASK_DEBUG=0`
-   - `SESSION_COOKIE_SECURE=1`
-   - `SECRET_KEY=<generate-strong-random-hex>`
-   - `PUBLIC_BASE_URL=https://<your-service>.onrender.com` (used for mobile QR pairing URLs)
-   - `PAIRING_TOKEN_SECONDS=180`
-   - `DB_HOST=<hosted-mysql-host>`
-   - `DB_PORT=<hosted-mysql-port>`
-   - `DB_USER=<hosted-mysql-user>`
-   - `DB_PASSWORD=<hosted-mysql-password>`
-   - `DB_NAME=library_management`
-   - `DB_POOL_SIZE=8`
-   - `DIGITAL_UPLOAD_ROOT=/var/data/protected_pdfs` (mount persistent disk outside `static/` for Digital Library PDFs)
-   - `MAIL_ENABLED=1`, `SMTP_HOST`, `SMTP_PORT=587`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_USE_TLS=1`, `MAIL_FROM_EMAIL`, `MAIL_FROM_NAME` (optional SMTP email alerts)
-3. Deploy the service. Render runs:
-   - Build: `pip install -r requirements.txt`
-   - Start: `sh -c "python -m database.migrations && gunicorn --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 60 app:app"`
-4. Verify the deployment by visiting:
-   - `https://<your-service>.onrender.com/health` → expects `{"status": "ok", "database": "connected"}`
-   - `https://<your-service>.onrender.com/login` → opens the live HTTPS LibraryDesk portal.
 
 ---
 

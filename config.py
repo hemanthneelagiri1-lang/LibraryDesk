@@ -11,6 +11,7 @@ class Config:
     SECRET_KEY = os.getenv("SECRET_KEY", "default-dev-secret-key-change-in-production")
     FLASK_ENV = os.getenv("FLASK_ENV", "development")
     DEBUG = os.getenv("FLASK_DEBUG", "0") == "1"
+    HOST = os.getenv("HOST", "0.0.0.0")
     PORT = int(os.getenv("PORT", 5000))
 
     # Database Configuration
@@ -53,7 +54,7 @@ class Config:
 
 
 class ProductionConfig(Config):
-    """Hardened configuration for public HTTPS production deployment."""
+    """Hardened configuration when FLASK_ENV=production is explicitly enabled."""
     DEBUG = False
     FLASK_ENV = "production"
     SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "1") == "1"

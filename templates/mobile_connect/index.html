@@ -109,7 +109,7 @@
       <div class="empty-state">
         <p class="empty-state-title">No Phone-Accessible Address Found</p>
         <p class="empty-state-desc">
-          {{ conn_info.warning if conn_info and conn_info.warning else 'Connect this computer to Wi-Fi, set a custom LAN URL on the right, or configure PUBLIC_BASE_URL for internet access.' }}
+          {{ conn_info.warning if conn_info and conn_info.warning else 'Connect this computer to Wi-Fi or set a custom LAN URL on the right.' }}
         </p>
       </div>
     {% endif %}
@@ -185,7 +185,6 @@
             <code>New-NetFirewallRule -DisplayName "LibraryDesk Port {{ server_port }}" -Direction Inbound -Protocol TCP -LocalPort {{ server_port }} -Action Allow</code>
           </li>
           <li>If your router assigned a new Wi-Fi IP, click <strong>Generate Fresh QR Code</strong> or update the fallback box above.</li>
-          <li>To access from outside your Wi-Fi network, deploy over HTTPS and set <code>PUBLIC_BASE_URL</code>.</li>
         </ul>
       </details>
     </div>
