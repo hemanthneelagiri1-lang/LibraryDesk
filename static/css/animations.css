@@ -38,10 +38,10 @@
 
 @keyframes badgeSoftPulse {
     0%, 100% {
-        box-shadow: 0 0 0 0 rgba(15, 175, 131, 0.45);
+        box-shadow: 0 0 0 0 rgba(146, 172, 255, 0.45);
     }
     50% {
-        box-shadow: 0 0 0 5px rgba(15, 175, 131, 0);
+        box-shadow: 0 0 0 5px rgba(146, 172, 255, 0);
     }
 }
 
@@ -132,12 +132,12 @@
 
 .toast-item {
     background: #FFFFFF;
-    border-left: 4px solid var(--looop-primary);
+    border-left: 4px solid var(--vista-blue);
     border-radius: 10px;
     padding: 0.75rem 1rem;
     box-shadow: var(--shadow-lg);
     font-size: 0.86rem;
-    color: var(--looop-navy);
+    color: var(--blue-oxford);
     animation: pageFadeSlideIn 0.22s ease both;
 }
 

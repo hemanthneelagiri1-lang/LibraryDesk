@@ -22,6 +22,7 @@ from routes import (
     activity_bp,
     overview_bp,
     home_bp,
+    mobile_connect_bp,
 )
 
 
@@ -60,6 +61,7 @@ def create_app(config_class=None):
     app.register_blueprint(activity_bp)
     app.register_blueprint(overview_bp)
     app.register_blueprint(home_bp)
+    app.register_blueprint(mobile_connect_bp)
 
     # Health check endpoint for hosting providers (Render, Railway, uptime monitors)
     @app.route("/health")
@@ -85,7 +87,7 @@ def create_app(config_class=None):
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        response.headers.setdefault("Permissions-Policy", "camera=(self), microphone=(), geolocation=()")
         return response
 
     # Template Context Processors & Helpers
@@ -104,8 +106,7 @@ def create_app(config_class=None):
             try:
                 from services.notification_service import NotificationService
                 sid = session.get("student_id")
-                unread_notif_count = NotificationService.get_unread_count(sid)
-                recent_notifications = NotificationService.get_recent_preview(sid, limit=5)
+                unread_notif_count, recent_notifications = NotificationService.get_bell_summary(sid, limit=5)
             except Exception:
                 unread_notif_count = 0
                 recent_notifications = []
@@ -165,7 +166,7 @@ def create_app(config_class=None):
 
     @app.errorhandler(413)
     def payload_too_large_error(error):
-        return render_template("errors/403.html", error_message="Uploaded file exceeds the maximum allowed request size (4 MB)."), 413
+        return render_template("errors/403.html", error_message="Uploaded file exceeds the maximum allowed request size (20 MB)."), 413
 
     @app.errorhandler(500)
     def internal_server_error(error):

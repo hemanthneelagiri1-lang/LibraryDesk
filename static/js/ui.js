@@ -78,8 +78,20 @@
     animateCountUps();
     initScrollReveal();
 
+    document.addEventListener("click", function (e) {
+      const target = e.target.closest("[data-confirm]");
+      if (target) {
+        const msg = target.getAttribute("data-confirm");
+        if (msg && !window.confirm(msg)) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }
+    });
+
     document.querySelectorAll('form[method="POST"], form[method="post"]').forEach(function (form) {
-      form.addEventListener("submit", function () {
+      form.addEventListener("submit", function (e) {
+        if (e.defaultPrevented) return;
         const btn = form.querySelector('button[type="submit"]');
         if (btn && !btn.disabled && !btn.dataset.loadingApplied) {
           btn.dataset.loadingApplied = "1";

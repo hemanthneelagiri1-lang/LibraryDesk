@@ -6,7 +6,7 @@ home_bp = Blueprint("home", __name__)
 
 @home_bp.route("/home")
 def index():
-    """Public LOOOP-inspired LibraryDesk landing page with real aggregate DB metrics."""
+    """Public LibraryDesk landing page with real aggregate catalogue metrics."""
     summary = _get_public_catalogue_summary()
     role = session.get("role")
     is_staff = role in ("administrator", "librarian")

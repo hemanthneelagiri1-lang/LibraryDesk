@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+
+{% block title %}Connect My Phone{% endblock %}
+{% block page_title %}Connect My Phone via QR Code{% endblock %}
+
+{% block extra_head %}
+<style>
+  .pair-qr-box {
+    background: #FFFFFF;
+    border: 2px solid var(--vista-blue);
+    border-radius: 18px;
+    padding: 1.5rem;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    box-shadow: var(--shadow-md);
+  }
+  .pair-qr-box svg {
+    width: 210px;
+    height: 210px;
+    display: block;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-title">
+    <h1>Connect My Phone</h1>
+    <span class="page-header-subtitle">Scan this temporary QR code with your phone camera to open LibraryDesk and pair your device securely.</span>
+  </div>
+  <form action="{{ url_for('mobile_connect.regenerate') }}" method="POST" style="margin: 0;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-primary">Generate Fresh QR Code</button>
+  </form>
+</div>
+
+<div class="dashboard-split-grid">
+  <!-- Desktop QR Pairing Panel -->
+  <div class="card" style="padding: 1.65rem; text-align: center;">
+    {% if pairing and qr_svg %}
+      <div style="display: flex; justify-content: center; align-items: center; gap: 0.6rem; margin-bottom: 1rem;">
+        <span id="pairStatusBadge" class="badge badge-active">Pending Scan</span>
+        <span id="pairCountdownPill" class="badge badge-secondary">Expires in <strong id="pairTimer">{{ pairing.expires_in }}</strong>s</span>
+      </div>
+
+      <div class="pair-qr-box">
+        {{ qr_svg | safe }}
+        <div style="margin-top: 0.65rem; font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">
+          Single-Use Code &bull; Account Protected
+        </div>
+      </div>
+
+      <p id="pairHelperText" style="margin: 1rem auto 1.25rem; max-width: 400px; font-size: 0.88rem; color: var(--text-secondary);">
+        Point your phone's camera at this QR code, open the link, sign in with your LibraryDesk account if prompted, and confirm connecting your phone.
+      </p>
+
+      <div style="display: flex; justify-content: center; gap: 0.75rem; flex-wrap: wrap;">
+        <form action="{{ url_for('mobile_connect.cancel', pairing_id=pairing.pairing_id) }}" method="POST" style="margin: 0;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-secondary btn-sm" data-confirm="Cancel this active QR connection code?">Cancel QR Code</button>
+        </form>
+        <form action="{{ url_for('mobile_connect.regenerate') }}" method="POST" style="margin: 0;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-dark btn-sm">Regenerate Code</button>
+        </form>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p class="empty-state-title">QR Code Unavailable</p>
+        <p class="empty-state-desc">Generate a new pairing QR code using the button above.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Connected Devices & Security Summary -->
+  <div class="card" style="padding: 1.65rem;">
+    <h2 style="font-size: 1.15rem; color: var(--blue-oxford); margin-bottom: 0.4rem;">Connected Mobile Devices</h2>
+    <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 1.15rem;">
+      Phones linked to your account appear here. You can revoke any device immediately at any time.
+    </p>
+
+    {% if devices %}
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Device</th>
+            <th>Paired On</th>
+            <th style="text-align: right;">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in devices %}
+          <tr>
+            <td>
+              <strong>{{ d.device_label }}</strong><br>
+              <small style="color: var(--text-muted);">{{ d.user_agent_summary or 'Mobile Browser' }}</small>
+            </td>
+            <td>{{ d.paired_at | format_date('%d %b %Y, %H:%M') }}</td>
+            <td style="text-align: right;">
+              <form action="{{ url_for('mobile_connect.revoke_device', device_id=d.id) }}" method="POST" style="margin: 0; display: inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-secondary btn-sm" data-confirm="Revoke this connected phone immediately?">Revoke</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding: 2rem 1rem;">
+      <p class="empty-state-title">No Connected Devices Yet</p>
+      <p class="empty-state-desc">Scan the QR code on the left with your phone to pair it securely with your account.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if pairing %}
+<script>
+  (function () {
+    let remaining = {{ pairing.expires_in | int }};
+    const pairingId = {{ pairing.pairing_id | int }};
+    const timerEl = document.getElementById("pairTimer");
+    const badgeEl = document.getElementById("pairStatusBadge");
+    const helperEl = document.getElementById("pairHelperText");
+    let stopped = false;
+
+    const tickInterval = setInterval(function () {
+      if (stopped) return;
+      remaining = Math.max(0, remaining - 1);
+      if (timerEl) timerEl.textContent = String(remaining);
+      if (remaining === 0) {
+        stopped = true;
+        if (badgeEl) {
+          badgeEl.className = "badge badge-overdue";
+          badgeEl.textContent = "Expired";
+        }
+        if (helperEl) {
+          helperEl.textContent = "This QR code has expired. Click Regenerate Code above to create a fresh code.";
+        }
+      }
+    }, 1000);
+
+    const pollInterval = setInterval(function () {
+      if (stopped) return;
+      fetch("{{ url_for('mobile_connect.status', pairing_id=pairing.pairing_id) }}", { credentials: "same-origin" })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (!data || !data.ok) return;
+          if (typeof data.remaining_seconds === "number") {
+            remaining = data.remaining_seconds;
+            if (timerEl) timerEl.textContent = String(remaining);
+          }
+          if (data.status === "CONFIRMED") {
+            stopped = true;
+            clearInterval(tickInterval);
+            clearInterval(pollInterval);
+            if (badgeEl) {
+              badgeEl.className = "badge badge-active";
+              badgeEl.textContent = "Phone Connected";
+            }
+            if (helperEl) {
+              helperEl.textContent = "Your mobile device '" + (data.device_label || "Mobile Phone") + "' is now connected! Refreshing device list...";
+            }
+            setTimeout(function () { window.location.reload(); }, 1400);
+          } else if (data.status === "EXPIRED" || data.status === "CANCELLED") {
+            stopped = true;
+            clearInterval(tickInterval);
+            clearInterval(pollInterval);
+            if (badgeEl) {
+              badgeEl.className = "badge badge-returned";
+              badgeEl.textContent = data.status === "CANCELLED" ? "Cancelled" : "Expired";
+            }
+          }
+        })
+        .catch(function () {});
+    }, 2500);
+  })();
+</script>
+{% endif %}
+{% endblock %}

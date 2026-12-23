@@ -19,7 +19,7 @@
       </div>
       <h1 style="font-size: 1.45rem; margin-bottom: 0.35rem;">{{ copy.title }}</h1>
       <p style="font-size: 0.92rem; margin-bottom: 0.75rem;">By <strong>{{ copy.author }}</strong> &bull; {{ copy.publisher }}</p>
-      <div style="font-size: 0.88rem; color: var(--looop-muted); line-height: 1.8;">
+      <div style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.8;">
         <div>Department: <strong>{{ copy.department or copy.category }}</strong></div>
         <div>Shelf Location: <strong>{{ copy.shelf_location }}</strong></div>
         <div>Title Availability: <strong>{{ copy.available_copies }} / {{ copy.total_copies }} copies available</strong></div>
@@ -31,7 +31,7 @@
 
     <div style="padding: 0.75rem; background: #FFFFFF; border: 1px solid var(--border-light); border-radius: 12px; text-align: center;">
       <div style="width: 120px; height: 120px;">{{ qr_svg | safe }}</div>
-      <small style="color: var(--looop-muted); font-size: 0.72rem;">{{ copy.copy_code }}</small>
+      <small style="color: var(--text-muted); font-size: 0.72rem;">{{ copy.copy_code }}</small>
     </div>
   </div>
 

@@ -79,22 +79,22 @@ class EmailService:
             cta = (
                 f'<p style="margin-top:20px;">'
                 f'<a href="{escape(action_url)}" style="display:inline-block;padding:10px 18px;'
-                f'background:#0FAF83;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:600;">'
+                f'background:#92ACFF;color:#0E0929;text-decoration:none;border-radius:8px;font-weight:700;">'
                 f'Open in LibraryDesk</a></p>'
             )
         return f"""<!DOCTYPE html>
 <html>
-<body style="margin:0;padding:24px;background:#F7F9FC;font-family:Inter,Arial,sans-serif;color:#101828;">
-  <div style="max-width:560px;margin:0 auto;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #EAECF0;">
-    <div style="background:#064734;padding:20px 24px;color:#FFFFFF;">
-      <div style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#A7F3D0;">LibraryDesk Notification &bull; {safe_cat}</div>
+<body style="margin:0;padding:24px;background:#F8FAFC;font-family:Inter,Arial,sans-serif;color:#0E0929;">
+  <div style="max-width:560px;margin:0 auto;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E2E8F0;">
+    <div style="background:#0E0929;padding:20px 24px;color:#FFFFFF;">
+      <div style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#92ACFF;">LibraryDesk Notification &bull; {safe_cat}</div>
       <h2 style="margin:6px 0 0;font-size:20px;color:#FFFFFF;">{safe_title}</h2>
     </div>
-    <div style="padding:24px;font-size:14px;line-height:1.65;color:#475467;">
+    <div style="padding:24px;font-size:14px;line-height:1.65;color:#475569;">
       <p style="margin:0;">{safe_body}</p>
       {cta}
     </div>
-    <div style="padding:14px 24px;background:#E9FBF3;font-size:12px;color:#064734;">
+    <div style="padding:14px 24px;background:#EEF3FF;font-size:12px;color:#0E0929;">
       LibraryDesk — College Library Management System. Automated institutional alert.
     </div>
   </div>

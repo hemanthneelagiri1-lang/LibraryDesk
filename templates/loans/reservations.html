@@ -59,7 +59,7 @@
             {% if r.status in ('QUEUED', 'READY_FOR_PICKUP') %}
             <form action="{{ url_for('loans.cancel_reservation_staff', reservation_id=r.id) }}" method="POST" style="display: inline;">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="btn btn-danger" style="padding: 0.4rem 0.75rem; font-size: 0.82rem;">Cancel</button>
+              <button type="submit" class="btn btn-danger" style="padding: 0.4rem 0.75rem; font-size: 0.82rem;" data-confirm="Cancel this student reservation?">Cancel</button>
             </form>
             {% endif %}
           </td>

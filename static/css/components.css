@@ -27,11 +27,11 @@
     width: 40px;
     height: 40px;
     border-radius: var(--radius-md);
-    background: var(--looop-primary);
+    background: var(--vista-blue);
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #FFFFFF;
+    color: var(--blue-oxford);
     flex-shrink: 0;
 }
 
@@ -94,13 +94,13 @@
 }
 
 .sidebar-nav-link.active {
-    background-color: var(--looop-primary);
-    color: #FFFFFF;
+    background-color: var(--vista-blue);
+    color: var(--blue-oxford);
     font-weight: 600;
 }
 
 .sidebar-nav-link.active svg {
-    stroke: #FFFFFF;
+    stroke: var(--blue-oxford);
 }
 
 .sidebar-footer {
@@ -205,18 +205,18 @@
 }
 
 .btn-primary {
-    background-color: var(--looop-primary);
-    color: #FFFFFF;
-    border-color: var(--looop-primary);
-    box-shadow: 0 2px 6px rgba(15, 175, 131, 0.28);
+    background-color: var(--vista-blue);
+    color: var(--blue-oxford);
+    border-color: var(--vista-blue);
+    box-shadow: 0 2px 6px rgba(146, 172, 255, 0.35);
 }
 
 .btn-primary:hover {
-    background-color: var(--looop-dark);
-    color: #FFFFFF;
-    border-color: var(--looop-dark);
+    background-color: var(--vista-blue-hover);
+    color: var(--blue-oxford);
+    border-color: var(--vista-blue-hover);
     transform: translateY(-1px);
-    box-shadow: 0 4px 10px rgba(8, 118, 83, 0.32);
+    box-shadow: 0 4px 10px rgba(146, 172, 255, 0.42);
 }
 
 .btn-dark {
@@ -753,7 +753,7 @@
     }
 }
 
-/* --- LOOOP-INSPIRED SAAS POLISH, CHARTS & CATALOGUE CARDS --- */
+/* --- UI ELEVATION, CHARTS & CATALOGUE CARDS --- */
 .card {
     transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
@@ -830,8 +830,9 @@
 }
 
 .badge-success {
-    background-color: rgba(16, 185, 129, 0.12);
-    color: #065f46;
+    background-color: var(--vista-blue-light);
+    color: var(--blue-oxford);
+    border: 1px solid var(--vista-blue-border);
 }
 
 .badge-warning {
@@ -848,4 +849,107 @@
 .badge-secondary {
     background-color: #F1F5F9;
     color: #334155;
+}
+
+/* --- EASY QUICK NAVIGATION HUB (STUDENT & STAFF DASHBOARDS) --- */
+.quick-hub-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 0.85rem;
+    margin-bottom: 1.5rem;
+}
+
+.quick-tile {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.9rem 1rem;
+    background: #FFFFFF;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    color: var(--blue-oxford);
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.quick-tile:hover {
+    transform: translateY(-2px);
+    border-color: var(--vista-blue);
+    box-shadow: var(--shadow-md);
+}
+
+.quick-tile-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--vista-blue-light);
+    color: var(--blue-oxford);
+    border: 1px solid var(--vista-blue-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.quick-tile strong {
+    display: block;
+    font-size: 0.92rem;
+    color: var(--blue-oxford);
+    line-height: 1.2;
+}
+
+.quick-tile span {
+    display: block;
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    margin-top: 0.15rem;
+}
+
+.staff-ops-groups {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-light);
+}
+
+.staff-ops-group {
+    background: var(--bg-main);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    padding: 0.95rem 1rem;
+}
+
+.staff-ops-group-title {
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    font-weight: 700;
+    margin-bottom: 0.6rem;
+}
+
+.staff-ops-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+
+.staff-ops-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.4rem 0.72rem;
+    border-radius: 8px;
+    background: #FFFFFF;
+    border: 1px solid var(--border-medium);
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--blue-oxford);
+    transition: all 0.18s ease;
+}
+
+.staff-ops-pill:hover {
+    background: var(--vista-blue);
+    border-color: var(--vista-blue);
+    color: var(--blue-oxford);
 }

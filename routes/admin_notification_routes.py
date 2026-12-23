@@ -11,7 +11,7 @@ admin_notif_bp = Blueprint("admin_notifications", __name__, url_prefix="/admin/n
 @admin_notif_bp.route("", methods=["GET"])
 @staff_required
 def index():
-    page = request.args.get("page", 1, type=int)
+    page = max(1, request.args.get("page", 1, type=int))
     status = request.args.get("status", "").strip()
     category = request.args.get("category", "").strip()
     limit = 20

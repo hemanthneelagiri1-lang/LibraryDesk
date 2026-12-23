@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phone Connection — LibraryDesk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+</head>
+<body style="background: linear-gradient(155deg, #0E0929 0%, #18123f 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1.25rem;">
+  <div class="card" style="width: 100%; max-width: 460px; padding: 2rem 1.75rem; text-align: center;">
+    <div style="width: 54px; height: 54px; border-radius: 14px; background: var(--vista-blue-light); color: var(--blue-oxford); border: 1px solid var(--vista-blue-border); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 1rem;">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+        <line x1="12" y1="18" x2="12.01" y2="18"></line>
+      </svg>
+    </div>
+
+    {% if state == 'LOGIN_REQUIRED' %}
+      <h1 style="font-size: 1.38rem; color: var(--blue-oxford); margin-bottom: 0.45rem;">Sign In to Connect Your Phone</h1>
+      <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 1.25rem;">
+        Your QR connection request is active ({{ remaining_seconds }}s remaining). Please sign in using your own LibraryDesk credentials to confirm pairing this mobile device.
+      </p>
+      <div style="display: flex; flex-direction: column; gap: 0.7rem;">
+        <a href="{{ url_for('auth.student_login', next=request.path) }}" class="btn btn-primary btn-block">Student Portal Sign In</a>
+        <a href="{{ url_for('auth.login', next=request.path) }}" class="btn btn-dark btn-block">Staff / Admin Sign In</a>
+      </div>
+
+    {% elif state == 'READY' %}
+      <h1 style="font-size: 1.38rem; color: var(--blue-oxford); margin-bottom: 0.45rem;">Confirm Mobile Connection</h1>
+      <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 1.2rem;">
+        Signed in as <strong>{{ account_name }}</strong>. Confirm below to pair this phone with your LibraryDesk account.
+      </p>
+      <form action="{{ url_for('mobile_connect.confirm_connection', token=token) }}" method="POST" style="text-align: left;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+          <label class="form-label" for="device_label">Device Name</label>
+          <input type="text" id="device_label" name="device_label" class="form-control" value="{{ suggested_label or 'My Mobile Phone' }}" maxlength="100" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" style="padding: 0.85rem;">
+          Confirm Connecting Phone
+        </button>
+      </form>
+      <div style="margin-top: 0.85rem;">
+        <a href="{{ url_for('home.index') }}" class="btn btn-secondary btn-block">Cancel</a>
+      </div>
+
+    {% elif state == 'CONFIRMED' %}
+      <span class="badge badge-active" style="margin-bottom: 0.8rem;">Device Connected</span>
+      <h1 style="font-size: 1.38rem; color: var(--blue-oxford); margin-bottom: 0.45rem;">Phone Connected Successfully!</h1>
+      <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 1.3rem;">
+        <strong>{{ device_label }}</strong> ({{ ua_summary }}) is now paired with your LibraryDesk account. Both your desktop and phone can now view connected devices.
+      </p>
+      <div style="display: flex; flex-direction: column; gap: 0.65rem;">
+        {% if is_student %}
+          <a href="{{ url_for('student_portal.dashboard') }}" class="btn btn-primary btn-block">Open Student Dashboard</a>
+          <a href="{{ url_for('student_portal.catalogue') }}" class="btn btn-secondary btn-block">Browse &amp; Reserve Books</a>
+        {% else %}
+          <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary btn-block">Open Staff Dashboard</a>
+          <a href="{{ url_for('qr.scan') }}" class="btn btn-secondary btn-block">Open QR Scanner</a>
+        {% endif %}
+      </div>
+
+    {% else %}
+      <span class="badge badge-overdue" style="margin-bottom: 0.8rem;">Connection Not Completed</span>
+      <h1 style="font-size: 1.35rem; color: var(--blue-oxford); margin-bottom: 0.5rem;">Unable to Pair Device</h1>
+      <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 1.3rem;">
+        {{ error_message }}
+      </p>
+      <div style="display: flex; flex-direction: column; gap: 0.65rem;">
+        <a href="{{ url_for('mobile_connect.index') }}" class="btn btn-primary btn-block">Open Connect My Phone</a>
+        <a href="{{ url_for('home.index') }}" class="btn btn-secondary btn-block">Return Home</a>
+      </div>
+    {% endif %}
+  </div>
+</body>
+</html>

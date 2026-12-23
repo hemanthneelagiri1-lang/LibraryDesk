@@ -481,16 +481,20 @@ class LoanService:
             cursor.execute("SELECT COUNT(*) AS registered_students FROM students WHERE is_active = 1")
             registered_students = cursor.fetchone()["registered_students"]
 
-            # Active and Overdue Loans
-            cursor.execute("SELECT COUNT(*) AS active_loans FROM loans WHERE status = 'ACTIVE'")
-            active_loans = cursor.fetchone()["active_loans"]
-
-            cursor.execute("SELECT COUNT(*) AS overdue_loans FROM loans WHERE status = 'ACTIVE' AND due_date < CURRENT_DATE()")
-            overdue_loans = cursor.fetchone()["overdue_loans"]
-
-            # Assessed fines on returned loans
-            cursor.execute("SELECT COALESCE(SUM(fine_amount), 0.00) AS returned_fines FROM loans WHERE status = 'RETURNED'")
-            returned_fines = Decimal(str(cursor.fetchone()["returned_fines"]))
+            # Single-pass loan status & returned fines aggregation
+            cursor.execute("""
+                SELECT
+                    SUM(CASE WHEN status = 'ACTIVE' THEN 1 ELSE 0 END) AS active_loans,
+                    SUM(CASE WHEN status = 'ACTIVE' AND due_date < CURRENT_DATE() THEN 1 ELSE 0 END) AS overdue_loans,
+                    SUM(CASE WHEN status = 'RETURNED' THEN 1 ELSE 0 END) AS returned_loans,
+                    COALESCE(SUM(CASE WHEN status = 'RETURNED' THEN fine_amount ELSE 0 END), 0.00) AS returned_fines
+                FROM loans
+            """)
+            loan_agg = cursor.fetchone() or {}
+            active_loans = int(loan_agg.get("active_loans") or 0)
+            overdue_loans = int(loan_agg.get("overdue_loans") or 0)
+            returned_loans = int(loan_agg.get("returned_loans") or 0)
+            returned_fines = Decimal(str(loan_agg.get("returned_fines") or "0.00"))
 
             # Assessed fines on currently active overdue loans
             cursor.execute("SELECT id, due_date FROM loans WHERE status = 'ACTIVE' AND due_date < CURRENT_DATE()")
@@ -557,9 +561,6 @@ class LoanService:
             queued_reservations = int(res_counts.get("queued_reservations") or 0)
             pending_reservations = ready_reservations + queued_reservations
 
-            cursor.execute("SELECT COUNT(*) AS returned_loans FROM loans WHERE status = 'RETURNED'")
-            returned_loans = int(cursor.fetchone()["returned_loans"] or 0)
-
             cursor.execute("""
                 SELECT department,
                        COUNT(*) AS title_count,
@@ -603,4 +604,25 @@ class LoanService:
                 "recent_payments": recent_payments,
                 "dept_chart_data": dept_chart_data,
                 "circulation_chart_data": circulation_chart_data,
+            }
+
+    @staticmethod
+    def get_fine_summary(config_class=None):
+        """Lightweight financial summary of assessed, collected, and outstanding fines."""
+        with get_db_cursor(commit=False, dictionary=True, config_class=config_class) as (cursor, _):
+            cursor.execute("SELECT COALESCE(SUM(fine_amount), 0.00) AS returned_fines FROM loans WHERE status = 'RETURNED'")
+            returned_fines = Decimal(str(cursor.fetchone()["returned_fines"]))
+
+            cursor.execute("SELECT due_date FROM loans WHERE status = 'ACTIVE' AND due_date < CURRENT_DATE()")
+            active_fines = sum((FineService.calculate_fine(None, row["due_date"]) for row in cursor.fetchall()), Decimal("0.00"))
+            total_fines_assessed = returned_fines + active_fines
+
+            cursor.execute("SELECT COALESCE(SUM(amount), 0.00) AS collected FROM fine_payments")
+            fines_collected = Decimal(str(cursor.fetchone()["collected"]))
+            outstanding_balance = max(Decimal("0.00"), total_fines_assessed - fines_collected)
+
+            return {
+                "fines_assessed": total_fines_assessed,
+                "fines_collected": fines_collected,
+                "outstanding_balance": outstanding_balance,
             }

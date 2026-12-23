@@ -30,14 +30,14 @@
   {% if notifications %}
   <div style="display: flex; flex-direction: column; gap: 0.75rem;">
     {% for n in notifications %}
-    <div style="padding: 1rem 1.15rem; border-radius: 12px; border: 1px solid {{ 'var(--looop-primary)' if not n.is_read else 'var(--border-light)' }}; background: {{ 'var(--looop-mint)' if not n.is_read else '#FFFFFF' }}; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap;">
+    <div style="padding: 1rem 1.15rem; border-radius: 12px; border: 1px solid {{ 'var(--vista-blue)' if not n.is_read else 'var(--border-light)' }}; background: {{ 'var(--vista-blue-light)' if not n.is_read else '#FFFFFF' }}; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap;">
       <div style="flex: 1; min-width: 220px;">
         <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.3rem;">
           <span class="badge {{ 'badge-primary' if not n.is_read else 'badge-secondary' }}">{{ n.category }}</span>
           {% if not n.is_read %}<span class="badge badge-success">New</span>{% endif %}
-          <small style="color: var(--looop-muted);">{{ n.created_at | format_date('%d %b %Y %H:%M') }}</small>
+          <small style="color: var(--text-muted);">{{ n.created_at | format_date('%d %b %Y %H:%M') }}</small>
         </div>
-        <h3 style="font-size: 1rem; margin: 0 0 0.25rem; color: var(--looop-navy);">{{ n.title }}</h3>
+        <h3 style="font-size: 1rem; margin: 0 0 0.25rem; color: var(--blue-oxford);">{{ n.title }}</h3>
         <p style="font-size: 0.88rem; margin: 0; color: var(--text-secondary);">{{ n.message }}</p>
       </div>
 

@@ -120,7 +120,7 @@ def return_workflow():
 @loan_bp.route("/loans/history")
 @staff_required
 def history():
-    page = request.args.get("page", 1, type=int)
+    page = max(1, request.args.get("page", 1, type=int))
     limit = 20
     offset = (page - 1) * limit
     status = request.args.get("status", "")
@@ -153,21 +153,21 @@ def history():
 @loan_bp.route("/fines")
 @staff_required
 def fines_overview():
-    page = request.args.get("page", 1, type=int)
+    page = max(1, request.args.get("page", 1, type=int))
     limit = 20
     offset = (page - 1) * limit
     search = request.args.get("search", "").strip()
 
     payments, total = FineService.get_payments_paginated(limit=limit, offset=offset, student_search=search)
     total_pages = (total + limit - 1) // limit if total > 0 else 1
-    metrics = LoanService.get_dashboard_metrics()
+    fine_summary = LoanService.get_fine_summary()
 
     return render_template(
         "fines/index.html",
         payments=payments,
-        fines_assessed=metrics["fines_assessed"],
-        fines_collected=metrics["fines_collected"],
-        outstanding_balance=metrics["outstanding_balance"],
+        fines_assessed=fine_summary["fines_assessed"],
+        fines_collected=fine_summary["fines_collected"],
+        outstanding_balance=fine_summary["outstanding_balance"],
         search=search,
         page=page,
         total=total,
@@ -225,7 +225,7 @@ def receipt(receipt_number):
 @loan_bp.route("/loans/reservations")
 @staff_required
 def reservations():
-    page = request.args.get("page", 1, type=int)
+    page = max(1, request.args.get("page", 1, type=int))
     limit = 25
     offset = (page - 1) * limit
     status = request.args.get("status", "").strip()

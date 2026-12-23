@@ -10,11 +10,11 @@
     width: 100%;
     max-width: 440px;
     aspect-ratio: 4 / 3;
-    background: #064734;
+    background: #0E0929;
     border-radius: 16px;
     overflow: hidden;
     margin: 0 auto 1.25rem;
-    border: 2px solid var(--looop-primary);
+    border: 2px solid var(--vista-blue);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -27,18 +27,18 @@
   .scanner-reticle {
     position: absolute;
     inset: 16%;
-    border: 2px solid rgba(233, 251, 243, 0.85);
+    border: 2px solid rgba(238, 243, 255, 0.85);
     border-radius: 12px;
     pointer-events: none;
-    box-shadow: 0 0 0 9999px rgba(6, 71, 52, 0.25);
+    box-shadow: 0 0 0 9999px rgba(14, 9, 41, 0.25);
   }
   .scanner-laser {
     position: absolute;
     left: 6%;
     right: 6%;
     height: 2px;
-    background: #0FAF83;
-    box-shadow: 0 0 10px #0FAF83;
+    background: #92ACFF;
+    box-shadow: 0 0 10px #92ACFF;
     animation: qrScanLine 2.1s ease-in-out infinite;
   }
   @keyframes qrScanLine {
@@ -57,7 +57,7 @@
 
     <div class="scanner-stage" id="scannerStage">
       <video id="qrVideo" autoplay playsinline muted style="display: none;"></video>
-      <div id="scannerPlaceholder" style="text-align: center; color: #E9FBF3; padding: 1.5rem;">
+      <div id="scannerPlaceholder" style="text-align: center; color: #EEF3FF; padding: 1.5rem;">
         <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="margin-bottom: 0.5rem;">
           <rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect>
           <rect x="3" y="14" width="7" height="7"></rect><path d="M14 14h3v3h-3z"></path><path d="M17 17h4v4h-4z"></path>
@@ -152,7 +152,7 @@
         </form>`;
     } else if (isStaff && d.status === 'ISSUED' && d.active_loan_id) {
       actionHtml = `
-        <div style="margin-top: 0.85rem; padding: 0.75rem; background: var(--looop-mint); border-radius: 10px; font-size: 0.86rem;">
+        <div style="margin-top: 0.85rem; padding: 0.75rem; background: var(--vista-blue-light); border-radius: 10px; font-size: 0.86rem;">
           Issued to: <strong>${d.borrower_name || ''}</strong> (${d.borrower_code || ''})<br>
           Due Date: <strong>${d.active_due_date || ''}</strong>
         </div>
@@ -179,7 +179,7 @@
         </div>
         <h3 style="margin-bottom: 0.25rem;">${d.title}</h3>
         <p style="font-size: 0.86rem; margin-bottom: 0.65rem;">${d.author} &bull; Dept: <strong>${d.department}</strong></p>
-        <div style="font-size: 0.84rem; color: var(--looop-muted);">
+        <div style="font-size: 0.84rem; color: var(--text-muted);">
           Shelf: <strong>${d.shelf_location}</strong> &bull;
           Available Stock: <strong>${d.available_copies} / ${d.total_copies}</strong>
         </div>

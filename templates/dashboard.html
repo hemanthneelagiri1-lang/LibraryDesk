@@ -7,23 +7,78 @@
 <div class="page-header">
   <div class="page-header-title">
     <h1>Welcome back, {{ current_user.full_name }}</h1>
-    <span class="page-header-subtitle">Live institutional metrics as of {{ today_date | format_date }}</span>
+    <span class="page-header-subtitle">Organize daily circulation, books, students, and library operations as of {{ today_date | format_date }}</span>
   </div>
-  <div style="display: flex; gap: 0.75rem;">
+  <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
     <a href="{{ url_for('loans.issue_book') }}" class="btn btn-primary">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
         <line x1="12" y1="5" x2="12" y2="19"></line>
         <line x1="5" y1="12" x2="19" y2="12"></line>
       </svg>
-      <span>Issue New Book</span>
+      <span>Issue a Book</span>
     </a>
     <a href="{{ url_for('loans.return_workflow') }}" class="btn btn-dark">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
         <polyline points="9 14 4 9 9 4"></polyline>
         <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
       </svg>
-      <span>Process Return</span>
+      <span>Return a Book</span>
     </a>
+    <a href="{{ url_for('qr.scan') }}" class="btn btn-secondary">Scan QR Code</a>
+    <a href="{{ url_for('mobile_connect.index') }}" class="btn btn-outline-primary">Connect My Phone</a>
+  </div>
+</div>
+
+<!-- Quick Search & Grouped Staff Workspace -->
+<div class="card" style="padding: 1.35rem 1.5rem; margin-bottom: 1.5rem;">
+  <div class="form-grid-2" style="margin-bottom: 1.25rem;">
+    <form method="GET" action="{{ url_for('books.index') }}" style="display: flex; gap: 0.5rem; align-items: end;">
+      <div style="flex: 1;">
+        <label for="dashSearchBooks" class="form-label">Quick Book Search</label>
+        <input type="text" id="dashSearchBooks" name="search" class="form-control" placeholder="Search books by title, author or ISBN...">
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm" style="height: 40px;">Find Books</button>
+    </form>
+    <form method="GET" action="{{ url_for('students.index') }}" style="display: flex; gap: 0.5rem; align-items: end;">
+      <div style="flex: 1;">
+        <label for="dashSearchStudents" class="form-label">Quick Student Search</label>
+        <input type="text" id="dashSearchStudents" name="search" class="form-control" placeholder="Search student code, name or email...">
+      </div>
+      <button type="submit" class="btn btn-dark btn-sm" style="height: 40px;">Find Students</button>
+    </form>
+  </div>
+
+  <div class="staff-ops-groups">
+    <div class="staff-ops-group">
+      <div class="staff-ops-group-title">Daily Library Operations</div>
+      <div class="staff-ops-links">
+        <a href="{{ url_for('loans.issue_book') }}" class="staff-ops-pill">Issue a Book</a>
+        <a href="{{ url_for('loans.return_workflow') }}" class="staff-ops-pill">Return a Book</a>
+        <a href="{{ url_for('qr.scan') }}" class="staff-ops-pill">Scan QR Code</a>
+        <a href="{{ url_for('loans.reservations') }}" class="staff-ops-pill">Manage Reservations</a>
+      </div>
+    </div>
+
+    <div class="staff-ops-group">
+      <div class="staff-ops-group-title">Books and Students</div>
+      <div class="staff-ops-links">
+        <a href="{{ url_for('books.index') }}" class="staff-ops-pill">Manage Books</a>
+        <a href="{{ url_for('qr.manage') }}" class="staff-ops-pill">Manage Physical Copies</a>
+        <a href="{{ url_for('students.index') }}" class="staff-ops-pill">Manage Students</a>
+        <a href="{{ url_for('qr.printable_labels') }}" class="staff-ops-pill">Generate QR Labels</a>
+      </div>
+    </div>
+
+    <div class="staff-ops-group">
+      <div class="staff-ops-group-title">Library Management</div>
+      <div class="staff-ops-links">
+        <a href="{{ url_for('loans.fines_overview') }}" class="staff-ops-pill">Fine Management</a>
+        <a href="{{ url_for('digital_library.manage') }}" class="staff-ops-pill">Digital Library</a>
+        <a href="{{ url_for('admin_notifications.index') }}" class="staff-ops-pill">Notifications</a>
+        <a href="{{ url_for('analytics.index') }}" class="staff-ops-pill">Reports and Analytics</a>
+        <a href="{{ url_for('activity_logs.index') }}" class="staff-ops-pill">Activity Logs</a>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -355,13 +410,13 @@
             {
               label: 'Available Copies',
               data: deptData.available,
-              backgroundColor: '#0FAF83',
+              backgroundColor: '#92ACFF',
               borderRadius: 6
             },
             {
               label: 'Borrowed / Held',
               data: deptData.borrowed,
-              backgroundColor: '#064734',
+              backgroundColor: '#0E0929',
               borderRadius: 6
             }
           ]
@@ -386,7 +441,7 @@
           labels: circData.labels,
           datasets: [{
             data: circData.values,
-            backgroundColor: ['#0FAF83', '#B42318', '#667085', '#064734', '#F59E0B'],
+            backgroundColor: ['#92ACFF', '#B42318', '#64748B', '#0E0929', '#CBD5E1'],
             borderWidth: 2,
             borderColor: '#FFFFFF'
           }]

@@ -26,8 +26,8 @@
         <label style="display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.65rem; border: 1px solid var(--border-light); border-radius: 10px; cursor: pointer;">
           <input type="checkbox" name="pref_{{ p.category }}" value="1" {{ 'checked' if p.is_enabled else '' }} style="margin-top: 0.25rem;">
           <div>
-            <div style="font-weight: 600; color: var(--looop-navy);">{{ p.label }} <code style="font-size: 0.74rem;">{{ p.category }}</code></div>
-            <small style="color: var(--looop-muted);">{{ p.description }}</small>
+            <div style="font-weight: 600; color: var(--blue-oxford);">{{ p.label }} <code style="font-size: 0.74rem;">{{ p.category }}</code></div>
+            <small style="color: var(--text-muted);">{{ p.description }}</small>
           </div>
         </label>
         {% endfor %}
@@ -99,7 +99,7 @@
               <span class="badge badge-danger">FAILED</span>
               {% endif %}
             </td>
-            <td><small style="color: var(--looop-muted);">{{ log.error_message or '—' }}</small></td>
+            <td><small style="color: var(--text-muted);">{{ log.error_message or '—' }}</small></td>
           </tr>
           {% endfor %}
         </tbody>

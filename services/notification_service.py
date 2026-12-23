@@ -65,6 +65,28 @@ class NotificationService:
             return int(row["cnt"] or 0) if row else 0
 
     @staticmethod
+    def get_bell_summary(student_id: int, limit: int = 5, config_class=None):
+        """Return (unread_count, recent_notifications) using a single pooled database connection."""
+        with get_db_cursor(commit=False, dictionary=True, config_class=config_class) as (cursor, _):
+            cursor.execute(
+                "SELECT COUNT(*) AS cnt FROM notifications WHERE student_id = %s AND is_read = 0",
+                (student_id,),
+            )
+            row = cursor.fetchone()
+            unread = int(row["cnt"] or 0) if row else 0
+            cursor.execute(
+                """
+                SELECT * FROM notifications
+                WHERE student_id = %s
+                ORDER BY is_read ASC, created_at DESC, id DESC
+                LIMIT %s
+                """,
+                (student_id, limit),
+            )
+            recent = cursor.fetchall()
+            return unread, recent
+
+    @staticmethod
     def get_recent_preview(student_id: int, limit: int = 5, config_class=None):
         with get_db_cursor(commit=False, dictionary=True, config_class=config_class) as (cursor, _):
             cursor.execute(

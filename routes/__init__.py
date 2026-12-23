@@ -12,6 +12,7 @@ from .digital_library_routes import digital_bp
 from .activity_log_routes import activity_bp
 from .overview_routes import overview_bp
 from .home_routes import home_bp
+from .mobile_connect_routes import mobile_connect_bp
 
 __all__ = [
     "auth_bp",
@@ -28,4 +29,5 @@ __all__ = [
     "activity_bp",
     "overview_bp",
     "home_bp",
+    "mobile_connect_bp",
 ]

@@ -13,7 +13,7 @@ SEMESTERS = ["Sem 1", "Sem 2", "Sem 3", "Sem 4", "Sem 5", "Sem 6", "Sem 7", "Sem
 @digital_bp.route("")
 @login_required
 def index():
-    page = request.args.get("page", 1, type=int)
+    page = max(1, request.args.get("page", 1, type=int))
     limit = 12
     offset = (page - 1) * limit
     search = request.args.get("search", "").strip()
@@ -53,7 +53,7 @@ def index():
 @digital_bp.route("/manage")
 @staff_required
 def manage():
-    page = request.args.get("page", 1, type=int)
+    page = max(1, request.args.get("page", 1, type=int))
     limit = 20
     offset = (page - 1) * limit
     search = request.args.get("search", "").strip()

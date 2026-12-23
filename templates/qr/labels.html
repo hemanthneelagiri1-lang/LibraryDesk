@@ -75,10 +75,10 @@
   <div class="qr-label-tile">
     <div class="qr-label-svg">{{ c.qr_svg | safe }}</div>
     <div style="min-width: 0; font-size: 0.76rem;">
-      <div style="font-weight: 800; color: var(--looop-deep);">{{ c.copy_code }}</div>
-      <div style="font-weight: 600; color: var(--looop-navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 165px;">{{ c.title }}</div>
-      <div style="color: var(--looop-muted);">{{ c.department or 'General' }} &bull; Shelf {{ c.shelf_location }}</div>
-      <div style="color: var(--looop-muted); font-size: 0.68rem;">LibraryDesk</div>
+      <div style="font-weight: 800; color: var(--blue-oxford);">{{ c.copy_code }}</div>
+      <div style="font-weight: 600; color: var(--blue-oxford); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 165px;">{{ c.title }}</div>
+      <div style="color: var(--text-muted);">{{ c.department or 'General' }} &bull; Shelf {{ c.shelf_location }}</div>
+      <div style="color: var(--text-muted); font-size: 0.68rem;">LibraryDesk</div>
     </div>
   </div>
   {% endfor %}

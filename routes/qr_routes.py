@@ -13,7 +13,7 @@ DEPARTMENTS = ["CSE", "AI/DS", "ECE", "EEE", "MECH", "CIVIL", "CHEM", "IT"]
 @qr_bp.route("/qr/manage")
 @staff_required
 def manage():
-    page = request.args.get("page", 1, type=int)
+    page = max(1, request.args.get("page", 1, type=int))
     limit = 24
     offset = (page - 1) * limit
     department = request.args.get("department", "").strip()

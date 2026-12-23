@@ -53,7 +53,7 @@
   <!-- Hero Section -->
   <section class="ov-hero">
     <div class="ov-hero-inner">
-      <div class="ov-eyebrow" style="background: rgba(233, 251, 243, 0.14); color: #E9FBF3; border-color: rgba(233, 251, 243, 0.25);">
+      <div class="ov-eyebrow" style="background: rgba(238, 243, 255, 0.14); color: #EEF3FF; border-color: rgba(238, 243, 255, 0.25);">
         <span class="ov-eyebrow-dot"></span>
         <span>Institutional Library Operating Platform</span>
       </div>
@@ -102,7 +102,7 @@
       <div class="ov-map-shell">
         <div class="ov-canvas-card">
           <div class="ov-canvas-toolbar">
-            <div style="font-size: 0.86rem; font-weight: 700; color: #101828;">
+            <div style="font-size: 0.86rem; font-weight: 700; color: #0E0929;">
               14 Connected LibraryDesk Modules &bull; Animated Data Flow
             </div>
             <button type="button" id="toggleMapFlowBtn" class="btn btn-sm btn-secondary">Pause Flow</button>
@@ -123,19 +123,19 @@
           <div>
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
               <span id="inspTag" class="badge badge-primary">Central Engine</span>
-              <span style="font-size: 0.74rem; color: #667085;">Click any node</span>
+              <span style="font-size: 0.74rem; color: #64748B;">Click any node</span>
             </div>
-            <h3 id="inspTitle" style="font-size: 1.35rem; color: #101828; margin-bottom: 0.5rem;">LibraryDesk Core</h3>
+            <h3 id="inspTitle" style="font-size: 1.35rem; color: #0E0929; margin-bottom: 0.5rem;">LibraryDesk Core</h3>
             <p id="inspDesc" style="font-size: 0.9rem; color: #475467; line-height: 1.6; margin-bottom: 1.15rem;"></p>
 
-            <h4 style="font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.06em; color: #667085; margin-bottom: 0.45rem;">Implemented Capabilities</h4>
-            <ul id="inspFeatures" style="padding-left: 1.15rem; font-size: 0.86rem; color: #101828; line-height: 1.75; margin-bottom: 1.25rem;"></ul>
+            <h4 style="font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.06em; color: #64748B; margin-bottom: 0.45rem;">Implemented Capabilities</h4>
+            <ul id="inspFeatures" style="padding-left: 1.15rem; font-size: 0.86rem; color: #0E0929; line-height: 1.75; margin-bottom: 1.25rem;"></ul>
 
-            <h4 style="font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.06em; color: #667085;">Connected Modules (Jump)</h4>
+            <h4 style="font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.06em; color: #64748B;">Connected Modules (Jump)</h4>
             <div id="inspConnections" class="ov-chip-list"></div>
           </div>
 
-          <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #EAECF0;">
+          <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #E2E8F0;">
             <a id="inspOpenLink" href="{{ url_for('dashboard.index') }}" class="btn btn-primary btn-block">Open Module in LibraryDesk</a>
           </div>
         </aside>
@@ -164,7 +164,7 @@
           </div>
         </div>
 
-        <h3 id="wfCurrentTitle" style="font-size: 1.1rem; color: #064734; margin-bottom: 1rem;">Workflow A — Book Issue</h3>
+        <h3 id="wfCurrentTitle" style="font-size: 1.1rem; color: #0E0929; margin-bottom: 1rem;">Workflow A — Book Issue</h3>
 
         <div class="ov-wf-track-wrap">
           <div class="ov-wf-progress-track">
@@ -175,7 +175,7 @@
 
         <div class="ov-wf-narration">
           <div>
-            <div id="wfNarrationStep" style="font-weight: 700; font-size: 0.95rem; color: #064734; margin-bottom: 0.2rem;"></div>
+            <div id="wfNarrationStep" style="font-weight: 700; font-size: 0.95rem; color: #0E0929; margin-bottom: 0.2rem;"></div>
             <div id="wfNarrationDesc" style="font-size: 0.86rem; color: #475467;"></div>
           </div>
         </div>
@@ -191,21 +191,21 @@
       </div>
 
       <!-- Animated Horizontal Flow Indicator Bar -->
-      <div style="background: #FFFFFF; border: 1px solid #EAECF0; border-radius: 16px; padding: 1rem 1.25rem; margin-bottom: 1.25rem;">
+      <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; padding: 1rem 1.25rem; margin-bottom: 1.25rem;">
         <svg viewBox="0 0 1000 38" style="width: 100%; height: 34px; display: block;">
-          <line x1="60" y1="19" x2="940" y2="19" stroke="#EAECF0" stroke-width="3" />
+          <line x1="60" y1="19" x2="940" y2="19" stroke="#E2E8F0" stroke-width="3" />
           <line x1="60" y1="19" x2="940" y2="19" class="ov-edge-flow" />
-          <circle cx="120" cy="19" r="7" fill="#0FAF83" />
-          <circle cx="370" cy="19" r="7" fill="#087653" />
-          <circle cx="630" cy="19" r="7" fill="#0FAF83" />
-          <circle cx="880" cy="19" r="7" fill="#064734" />
+          <circle cx="120" cy="19" r="7" fill="#92ACFF" />
+          <circle cx="370" cy="19" r="7" fill="#18123f" />
+          <circle cx="630" cy="19" r="7" fill="#92ACFF" />
+          <circle cx="880" cy="19" r="7" fill="#0E0929" />
         </svg>
       </div>
 
       <div class="ov-arch-grid">
         <div class="ov-arch-layer">
           <div class="ov-arch-layer-head">
-            <strong style="color: #064734;">1. Frontend Layer</strong>
+            <strong style="color: #0E0929;">1. Frontend Layer</strong>
             <span class="badge badge-primary">Client UI</span>
           </div>
           <div class="ov-arch-item active" data-layer="frontend">HTML5 &amp; Jinja2 Templates</div>
@@ -216,7 +216,7 @@
 
         <div class="ov-arch-layer">
           <div class="ov-arch-layer-head">
-            <strong style="color: #064734;">2. Backend Layer</strong>
+            <strong style="color: #0E0929;">2. Backend Layer</strong>
             <span class="badge badge-primary">Application Server</span>
           </div>
           <div class="ov-arch-item" data-layer="backend">Python Application Runtime</div>
@@ -227,7 +227,7 @@
 
         <div class="ov-arch-layer">
           <div class="ov-arch-layer-head">
-            <strong style="color: #064734;">3. Service Layer</strong>
+            <strong style="color: #0E0929;">3. Service Layer</strong>
             <span class="badge badge-success">Business Logic</span>
           </div>
           <div class="ov-arch-item" data-layer="services">QR Service &amp; Loan Service</div>
@@ -238,7 +238,7 @@
 
         <div class="ov-arch-layer">
           <div class="ov-arch-layer-head">
-            <strong style="color: #064734;">4. Database Layer</strong>
+            <strong style="color: #0E0929;">4. Database Layer</strong>
             <span class="badge badge-secondary">Persistence</span>
           </div>
           <div class="ov-arch-item" data-layer="database">MySQL Relational Storage</div>
@@ -248,8 +248,8 @@
         </div>
       </div>
 
-      <div id="archDetailBox" style="margin-top: 1.25rem; background: #E9FBF3; border: 1px solid rgba(15, 175, 131, 0.35); border-radius: 14px; padding: 1rem 1.25rem;">
-        <p id="archDetailText" style="margin: 0; font-size: 0.9rem; color: #064734;">
+      <div id="archDetailBox" style="margin-top: 1.25rem; background: #EEF3FF; border: 1px solid rgba(146, 172, 255, 0.35); border-radius: 14px; padding: 1rem 1.25rem;">
+        <p id="archDetailText" style="margin: 0; font-size: 0.9rem; color: #0E0929;">
           <strong>Presentation Layer:</strong> Responsive HTML5 templates styled with emerald design tokens, SVG QR labels, interactive charts, and lightweight client interactions.
         </p>
       </div>
@@ -358,7 +358,7 @@
 
   </main>
 
-  <footer style="background: #FFFFFF; border-top: 1px solid #EAECF0; padding: 1.75rem 1.5rem; text-align: center; color: #667085; font-size: 0.85rem;">
+  <footer style="background: #FFFFFF; border-top: 1px solid #E2E8F0; padding: 1.75rem 1.5rem; text-align: center; color: #64748B; font-size: 0.85rem;">
     <strong>LibraryDesk</strong> &bull; Smart College Library Management System
   </footer>
 

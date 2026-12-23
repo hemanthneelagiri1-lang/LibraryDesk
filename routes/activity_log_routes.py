@@ -8,7 +8,7 @@ activity_bp = Blueprint("activity_logs", __name__, url_prefix="/admin/activity-l
 @activity_bp.route("")
 @staff_required
 def index():
-    page = request.args.get("page", 1, type=int)
+    page = max(1, request.args.get("page", 1, type=int))
     limit = 30
     offset = (page - 1) * limit
     action = request.args.get("action", "").strip()

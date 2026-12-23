@@ -36,54 +36,48 @@ class StudentService:
 
     @staticmethod
     def get_students(search_query=None, department=None, is_active=None, limit=15, offset=0, config_class=None):
-        """Retrieve paginated and filtered students."""
-        query = "SELECT * FROM students WHERE 1=1"
-        count_query = "SELECT COUNT(*) AS total FROM students WHERE 1=1"
+        """Retrieve paginated and filtered students with single-pass active loan counts (no N+1 queries)."""
+        where_clause = "WHERE 1=1"
         params = []
-        count_params = []
 
         if search_query and search_query.strip():
-            clause = " AND (student_code LIKE %s OR full_name LIKE %s OR email LIKE %s)"
+            where_clause += " AND (s.student_code LIKE %s OR s.full_name LIKE %s OR s.email LIKE %s)"
             pattern = f"%{search_query.strip()}%"
-            query += clause
-            count_query += clause
             params.extend([pattern, pattern, pattern])
-            count_params.extend([pattern, pattern, pattern])
 
         if department and department.strip():
-            query += " AND department = %s"
-            count_query += " AND department = %s"
+            where_clause += " AND s.department = %s"
             params.append(department.strip())
-            count_params.append(department.strip())
 
         if is_active is not None:
-            query += " AND is_active = %s"
-            count_query += " AND is_active = %s"
+            where_clause += " AND s.is_active = %s"
             params.append(1 if is_active else 0)
-            count_params.append(1 if is_active else 0)
 
-        query += " ORDER BY created_at DESC LIMIT %s OFFSET %s"
-        params.extend([limit, offset])
+        count_query = f"SELECT COUNT(*) AS total FROM students s {where_clause}"
+        query = f"""
+            SELECT s.*, COALESCE(al.active_count, 0) AS active_loans
+            FROM students s
+            LEFT JOIN (
+                SELECT student_id, COUNT(*) AS active_count
+                FROM loans
+                WHERE status = 'ACTIVE'
+                GROUP BY student_id
+            ) al ON al.student_id = s.id
+            {where_clause}
+            ORDER BY s.created_at DESC
+            LIMIT %s OFFSET %s
+        """
 
         with get_db_cursor(commit=False, dictionary=True, config_class=config_class) as (cursor, _):
-            cursor.execute(count_query, count_params)
+            cursor.execute(count_query, tuple(params))
             total = cursor.fetchone()["total"]
 
-            cursor.execute(query, params)
+            cursor.execute(query, tuple(params + [limit, offset]))
             rows = cursor.fetchall()
+            for r in rows:
+                r["active_loans"] = int(r.get("active_count", r.get("active_loans", 0)) or 0)
 
-            # Attach active loan counts
-            students_list = []
-            for row in rows:
-                cursor.execute("""
-                    SELECT COUNT(*) AS active_count
-                    FROM loans
-                    WHERE student_id = %s AND status = 'ACTIVE'
-                """, (row["id"],))
-                row["active_loans"] = cursor.fetchone()["active_count"]
-                students_list.append(row)
-
-            return students_list, total
+            return rows, total
 
     @staticmethod
     def get_student_by_id(student_id, config_class=None):
@@ -168,6 +162,17 @@ class StudentService:
             active_count = len(active_loans)
             remaining_capacity = max(0, max_books - active_count)
 
+            cursor.execute("""
+                SELECT
+                    SUM(CASE WHEN status = 'READY_FOR_PICKUP' THEN 1 ELSE 0 END) AS ready_cnt,
+                    SUM(CASE WHEN status = 'QUEUED' THEN 1 ELSE 0 END) AS queued_cnt
+                FROM reservations
+                WHERE student_id = %s AND status IN ('READY_FOR_PICKUP', 'QUEUED')
+            """, (student_id,))
+            res_summary = cursor.fetchone() or {}
+            ready_reservations_count = int(res_summary.get("ready_cnt") or 0)
+            queued_reservations_count = int(res_summary.get("queued_cnt") or 0)
+
             return {
                 "student": student,
                 "active_loans": active_loans,
@@ -180,7 +185,9 @@ class StudentService:
                 "live_active_fines": live_active_fines,
                 "total_assessed_fines": total_assessed_fines,
                 "total_paid": total_paid,
-                "outstanding_balance": outstanding_balance
+                "outstanding_balance": outstanding_balance,
+                "ready_reservations_count": ready_reservations_count,
+                "queued_reservations_count": queued_reservations_count,
             }
 
     @staticmethod

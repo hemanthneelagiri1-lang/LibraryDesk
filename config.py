@@ -31,6 +31,8 @@ class Config:
     MAX_CONTENT_LENGTH = int(os.getenv("MAX_CONTENT_LENGTH", 20 * 1024 * 1024))  # 20 MB (supports PDF resources)
     UPLOAD_ROOT = os.getenv("UPLOAD_ROOT", "")
     DIGITAL_UPLOAD_ROOT = os.getenv("DIGITAL_UPLOAD_ROOT", "")
+    PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").strip().rstrip("/")
+    PAIRING_TOKEN_SECONDS = int(os.getenv("PAIRING_TOKEN_SECONDS", 180))
 
     # Email / SMTP Notification Settings
     MAIL_ENABLED = os.getenv("MAIL_ENABLED", "0") == "1"

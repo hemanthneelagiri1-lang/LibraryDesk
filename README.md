@@ -293,7 +293,7 @@ Open your browser and navigate to:
 
 ## 8. Automated Test Suite Execution
 
-Execute the full suite of 46 automated unit, security, QR, notification, email, analytics, recommendation, digital library, activity log, and integration tests using `pytest`:
+Execute the complete automated unit, security, QR, mobile pairing, notification, email, analytics, recommendation, digital library, activity log, and integration test suite using `pytest`:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -v
@@ -306,9 +306,11 @@ The test suite covers:
 - **`tests/test_reservations.py`**: Advance reservations, FIFO waiting queue, return-to-queue allocation, cancellation, and 48-hour expiry handling.
 - **`tests/test_catalogue_and_covers.py`**: 50+ genuine titles per department (8 departments), idempotent seeding, and book cover/fallback resolution.
 - **`tests/test_qr_management.py`**: Physical `book_copies` QR generation, idempotency, camera/manual lookup, copy-level issue/return, LOST/DAMAGED stock sync, and borrower privacy.
+- **`tests/test_mobile_connect_and_ux.py`**: Secure QR "Connect My Phone" pairing, single-use & expiry rules, cross-account 403 isolation, device revocation, simplified student/staff navigation, and Vista Blue / Blue Oxford palette restoration.
 - **`tests/test_notifications_and_email.py`**: Student Notification Centre privacy, read/unread state, deduplicated SMTP delivery, preferences, and non-blocking failure handling.
 - **`tests/test_analytics_and_recommendations.py`**: Real-data SQL aggregations with filters and history/fallback book recommendations.
 - **`tests/test_digital_library_and_logs.py`**: Strict PDF validation (`%PDF-`), storage outside `static/`, authorized streaming/downloads, and secret-redacted immutable admin activity logs.
+- **`tests/test_overview_and_animations.py`** & **`tests/test_home_page.py`**: Public landing page, animated workflows, and brand-clean UI verification.
 - **`tests/test_production_and_ui.py`**: `/health` endpoint, HTTP security headers, `ProductionConfig` hardening, SQL-safe sorting, payment pagination, and route rendering for all roles.
 - **`tests/test_fines.py`**, **`tests/test_loan_rules.py`**, **`tests/test_validations.py`**: Core borrowing rules, fine math, and input validations.
 
@@ -347,18 +349,19 @@ Verify `.gitignore` excludes `.env`, `.venv/`, and `__pycache__/`, then push the
    - `FLASK_DEBUG=0`
    - `SESSION_COOKIE_SECURE=1`
    - `SECRET_KEY=<generate-strong-random-hex>`
+   - `PUBLIC_BASE_URL=https://<your-service>.onrender.com` (used for mobile QR pairing URLs)
+   - `PAIRING_TOKEN_SECONDS=180`
    - `DB_HOST=<hosted-mysql-host>`
    - `DB_PORT=<hosted-mysql-port>`
    - `DB_USER=<hosted-mysql-user>`
    - `DB_PASSWORD=<hosted-mysql-password>`
    - `DB_NAME=library_management`
    - `DB_POOL_SIZE=8`
-   - `UPLOAD_ROOT=/var/data/uploads` (optional persistent disk for profile/cover photos)
-   - `DIGITAL_UPLOAD_ROOT=/var/data/protected_pdfs` (optional persistent disk outside `static/` for Digital Library PDFs)
+   - `DIGITAL_UPLOAD_ROOT=/var/data/protected_pdfs` (mount persistent disk outside `static/` for Digital Library PDFs)
    - `MAIL_ENABLED=1`, `SMTP_HOST`, `SMTP_PORT=587`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_USE_TLS=1`, `MAIL_FROM_EMAIL`, `MAIL_FROM_NAME` (optional SMTP email alerts)
 3. Deploy the service. Render runs:
    - Build: `pip install -r requirements.txt`
-   - Start: `gunicorn --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 60 app:app`
+   - Start: `sh -c "python -m database.migrations && gunicorn --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 60 app:app"`
 4. Verify the deployment by visiting:
    - `https://<your-service>.onrender.com/health` → expects `{"status": "ok", "database": "connected"}`
    - `https://<your-service>.onrender.com/login` → opens the live HTTPS LibraryDesk portal.
@@ -370,7 +373,8 @@ Verify `.gitignore` excludes `.env`, `.venv/`, and `__pycache__/`, then push the
 - **Credential Safety**: Plaintext passwords are never stored. Passwords are cryptographically salted and hashed using `scrypt`.
 - **SQL Injection Prevention**: All queries across models and services use strictly parameterized queries (`%s` placeholders) and allowlisted sort columns.
 - **Role-Based Access Control**: Staff routes enforce `@staff_required`; student routes enforce `@student_required` and strict `student_id` session scoping.
-- **CSRF & HTTP Security Headers**: Global CSRF validation on all state-modifying requests plus `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy`, `HttpOnly` / `SameSite=Lax` / `Secure` session cookies, and 4 MB `MAX_CONTENT_LENGTH`.
+- **CSRF & HTTP Security Headers**: Global CSRF validation on all state-modifying requests plus `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy` (`camera=(self)` for QR scan), `HttpOnly` / `SameSite=Lax` / `Secure` session cookies, and 20 MB `MAX_CONTENT_LENGTH`.
+- **QR Mobile Pairing Security**: Short-lived, single-use, SHA-256 hashed pairing tokens strictly bound to the generating account, requiring normal mobile login, explicit user confirmation, sliding-window rate limiting, and revocable connected device records.
 - **Secure File Uploads**: Profile and cover uploads validate file extension, size limit, and image magic bytes (`PNG`, `JPEG`, `WEBP`).
 - **Formula Injection Safeguards**: CSV exports sanitize cells starting with `=`, `+`, `-`, `@`, `\t`, or `\r`.
 

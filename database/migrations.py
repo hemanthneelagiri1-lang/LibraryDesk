@@ -77,24 +77,27 @@ def run_migrations(config_class=None):
     cfg = config_class or Config
     db_name = cfg.DB_NAME
 
-    # Ensure target database exists before connecting to it
+    # Ensure target database exists before connecting (graceful fallback on managed DB grants)
     import mysql.connector
-    root_conn = mysql.connector.connect(
-        host=cfg.DB_HOST,
-        port=cfg.DB_PORT,
-        user=cfg.DB_USER,
-        password=cfg.DB_PASSWORD,
-        charset="utf8mb4",
-        autocommit=True,
-    )
     try:
-        r_cur = root_conn.cursor()
-        r_cur.execute(
-            f"CREATE DATABASE IF NOT EXISTS `{db_name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+        root_conn = mysql.connector.connect(
+            host=cfg.DB_HOST,
+            port=cfg.DB_PORT,
+            user=cfg.DB_USER,
+            password=cfg.DB_PASSWORD,
+            charset="utf8mb4",
+            autocommit=True,
         )
-        r_cur.close()
-    finally:
-        root_conn.close()
+        try:
+            r_cur = root_conn.cursor()
+            r_cur.execute(
+                f"CREATE DATABASE IF NOT EXISTS `{db_name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+            )
+            r_cur.close()
+        finally:
+            root_conn.close()
+    except mysql.connector.Error as exc:
+        logger.warning(f"Skipping CREATE DATABASE check (relying on existing '{db_name}'): {exc}")
 
     conn = get_db_connection(cfg)
     cursor = conn.cursor(dictionary=True)
@@ -399,6 +402,54 @@ def run_migrations(config_class=None):
             )
             conn.commit()
             record_applied(v10, "Create immutable admin_activity_logs table")
+
+        # Migration 011: QR Mobile Device Pairing tables & justified performance indexes
+        v11 = "011_qr_mobile_pairing_and_indexes"
+        if not is_applied(v11):
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS device_pairing_sessions (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    account_type ENUM('staff', 'student') NOT NULL,
+                    account_id INT NOT NULL,
+                    token_hash CHAR(64) NOT NULL UNIQUE,
+                    status ENUM('PENDING', 'CONFIRMED', 'CANCELLED', 'EXPIRED') NOT NULL DEFAULT 'PENDING',
+                    device_label VARCHAR(120) NULL,
+                    created_ip VARCHAR(64) NULL,
+                    expires_at DATETIME NOT NULL,
+                    confirmed_at DATETIME NULL,
+                    cancelled_at DATETIME NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    INDEX idx_pair_account_status (account_type, account_id, status),
+                    INDEX idx_pair_expires (expires_at)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+                """
+            )
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS connected_devices (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    account_type ENUM('staff', 'student') NOT NULL,
+                    account_id INT NOT NULL,
+                    device_label VARCHAR(120) NOT NULL,
+                    user_agent_summary VARCHAR(200) NULL,
+                    paired_ip VARCHAR(64) NULL,
+                    is_revoked TINYINT(1) NOT NULL DEFAULT 0,
+                    paired_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    last_seen_at TIMESTAMP NULL,
+                    revoked_at DATETIME NULL,
+                    INDEX idx_devices_account_active (account_type, account_id, is_revoked, paired_at)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+                """
+            )
+            if not _index_exists(cursor, db_name, "students", "idx_students_active_created"):
+                cursor.execute("ALTER TABLE students ADD INDEX idx_students_active_created (is_active, created_at)")
+            if not _index_exists(cursor, db_name, "loans", "idx_loans_student_status"):
+                cursor.execute("ALTER TABLE loans ADD INDEX idx_loans_student_status (student_id, status)")
+            if not _index_exists(cursor, db_name, "reservations", "idx_res_student_book_status"):
+                cursor.execute("ALTER TABLE reservations ADD INDEX idx_res_student_book_status (student_id, book_id, status)")
+            conn.commit()
+            record_applied(v11, "Create device_pairing_sessions, connected_devices tables and query indexes")
 
         return applied
     except Exception as e:

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Connect My Phone — LibraryDesk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+</head>
+<body style="background: linear-gradient(155deg, #0E0929 0%, #18123f 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1.5rem;">
+  <div class="card" style="width: 100%; max-width: 480px; padding: 2.25rem; text-align: center;">
+    <div style="width: 52px; height: 52px; border-radius: 14px; background: var(--vista-blue-light); color: var(--blue-oxford); border: 1px solid var(--vista-blue-border); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 1rem;">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+        <line x1="12" y1="18" x2="12.01" y2="18"></line>
+      </svg>
+    </div>
+    <h1 style="font-size: 1.45rem; color: var(--blue-oxford); margin-bottom: 0.4rem;">Open LibraryDesk on Your Phone</h1>
+    <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+      Scan this QR code with your phone camera to open LibraryDesk in your mobile browser, or sign in first to generate a device-paired connection code.
+    </p>
+
+    <div style="background: #FFFFFF; border: 2px solid var(--vista-blue); border-radius: 16px; padding: 1.25rem; display: inline-block; margin-bottom: 1.25rem;">
+      {{ quick_qr_svg | safe }}
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 0.65rem;">
+      <a href="{{ url_for('auth.login', next=url_for('mobile_connect.index')) }}" class="btn btn-primary btn-block">
+        Sign In to Pair Your Account
+      </a>
+      <a href="{{ url_for('home.index') }}" class="btn btn-secondary btn-block">
+        &larr; Back to Home Page
+      </a>
+    </div>
+  </div>
+</body>
+</html>

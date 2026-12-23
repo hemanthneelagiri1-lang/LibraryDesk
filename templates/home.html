@@ -34,7 +34,7 @@
         <a href="#why" class="ld-home-link" data-section="why">Why LibraryDesk</a>
         <a href="#how-it-works" class="ld-home-link" data-section="how-it-works">How It Works</a>
         <a href="#features" class="ld-home-link" data-section="features">Features</a>
-        <a href="#technology" class="ld-home-link" data-section="technology">Technology</a>
+        <a href="#technology" class="ld-home-link" data-section="technology">Operations</a>
         <a href="{{ url_for('overview.index') }}" class="ld-home-link">System Map</a>
       </nav>
 
@@ -64,7 +64,7 @@
       <a href="#why" class="ld-home-link">Why LibraryDesk</a>
       <a href="#how-it-works" class="ld-home-link">How It Works</a>
       <a href="#features" class="ld-home-link">Features</a>
-      <a href="#technology" class="ld-home-link">Technology</a>
+      <a href="#technology" class="ld-home-link">Operations</a>
       <a href="{{ url_for('overview.index') }}" class="ld-home-link">Interactive System Map</a>
       <div style="display: flex; gap: 0.65rem; padding-top: 0.5rem;">
         {% if is_staff %}
@@ -137,12 +137,12 @@
         <svg class="ld-scene-svg" viewBox="0 0 540 490" aria-label="Animated floating books and open book illustration">
           <defs>
             <linearGradient id="emeraldGrad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#0FAF83"/>
-              <stop offset="100%" stop-color="#064734"/>
+              <stop offset="0%" stop-color="#92ACFF"/>
+              <stop offset="100%" stop-color="#0E0929"/>
             </linearGradient>
             <linearGradient id="rayGrad" x1="0.5" y1="1" x2="0.5" y2="0">
-              <stop offset="0%" stop-color="#0FAF83" stop-opacity="0.28"/>
-              <stop offset="100%" stop-color="#E9FBF3" stop-opacity="0"/>
+              <stop offset="0%" stop-color="#92ACFF" stop-opacity="0.28"/>
+              <stop offset="100%" stop-color="#EEF3FF" stop-opacity="0"/>
             </linearGradient>
           </defs>
 
@@ -155,102 +155,102 @@
 
           <!-- Circular Orbital Paths -->
           <g class="anim-orbit-slow">
-            <circle cx="270" cy="245" r="198" fill="none" stroke="#0FAF83" stroke-opacity="0.24" stroke-width="1.5" stroke-dasharray="6 9"/>
+            <circle cx="270" cy="245" r="198" fill="none" stroke="#92ACFF" stroke-opacity="0.24" stroke-width="1.5" stroke-dasharray="6 9"/>
             <!-- Orbiting QR Badge Icon -->
             <g transform="translate(468, 245)">
-              <circle r="15" fill="#FFFFFF" stroke="#0FAF83" stroke-width="1.5"/>
-              <rect x="-6" y="-6" width="5" height="5" fill="#064734"/>
-              <rect x="1" y="-6" width="5" height="5" fill="#0FAF83"/>
-              <rect x="-6" y="1" width="5" height="5" fill="#0FAF83"/>
-              <rect x="1" y="1" width="5" height="5" fill="#064734"/>
+              <circle r="15" fill="#FFFFFF" stroke="#92ACFF" stroke-width="1.5"/>
+              <rect x="-6" y="-6" width="5" height="5" fill="#0E0929"/>
+              <rect x="1" y="-6" width="5" height="5" fill="#92ACFF"/>
+              <rect x="-6" y="1" width="5" height="5" fill="#92ACFF"/>
+              <rect x="1" y="1" width="5" height="5" fill="#0E0929"/>
             </g>
           </g>
 
           <g class="anim-orbit-reverse">
-            <circle cx="270" cy="245" r="148" fill="none" stroke="#064734" stroke-opacity="0.16" stroke-width="1.5" stroke-dasharray="3 7"/>
+            <circle cx="270" cy="245" r="148" fill="none" stroke="#0E0929" stroke-opacity="0.16" stroke-width="1.5" stroke-dasharray="3 7"/>
             <!-- Orbiting Bookmark Icon -->
             <g transform="translate(122, 245)">
-              <circle r="13" fill="#E9FBF3" stroke="#064734" stroke-width="1.5"/>
-              <path d="M-4,-6 h8 v12 l-4,-3 l-4,3 z" fill="#064734"/>
+              <circle r="13" fill="#EEF3FF" stroke="#0E0929" stroke-width="1.5"/>
+              <path d="M-4,-6 h8 v12 l-4,-3 l-4,3 z" fill="#0E0929"/>
             </g>
           </g>
 
           <!-- Soft Glowing Particles -->
-          <circle cx="110" cy="145" r="4.5" fill="#0FAF83" class="anim-particle-1"/>
-          <circle cx="430" cy="135" r="5" fill="#064734" class="anim-particle-2"/>
-          <circle cx="165" cy="355" r="4" fill="#087653" class="anim-particle-3"/>
-          <circle cx="405" cy="340" r="4.5" fill="#0FAF83" class="anim-particle-1"/>
-          <circle cx="270" cy="52" r="4" fill="#0FAF83" class="anim-particle-2"/>
+          <circle cx="110" cy="145" r="4.5" fill="#92ACFF" class="anim-particle-1"/>
+          <circle cx="430" cy="135" r="5" fill="#0E0929" class="anim-particle-2"/>
+          <circle cx="165" cy="355" r="4" fill="#18123f" class="anim-particle-3"/>
+          <circle cx="405" cy="340" r="4.5" fill="#92ACFF" class="anim-particle-1"/>
+          <circle cx="270" cy="52" r="4" fill="#92ACFF" class="anim-particle-2"/>
 
           <!-- Floating Drifting Book Pages -->
           <g class="anim-page-drift-1" transform="translate(155, 118)">
-            <rect width="34" height="44" rx="4" fill="#FFFFFF" stroke="#0FAF83" stroke-width="1.2"/>
-            <line x1="7" y1="12" x2="27" y2="12" stroke="#D0D5DD" stroke-width="2"/>
-            <line x1="7" y1="20" x2="24" y2="20" stroke="#D0D5DD" stroke-width="2"/>
-            <line x1="7" y1="28" x2="27" y2="28" stroke="#E9FBF3" stroke-width="2"/>
+            <rect width="34" height="44" rx="4" fill="#FFFFFF" stroke="#92ACFF" stroke-width="1.2"/>
+            <line x1="7" y1="12" x2="27" y2="12" stroke="#CBD5E1" stroke-width="2"/>
+            <line x1="7" y1="20" x2="24" y2="20" stroke="#CBD5E1" stroke-width="2"/>
+            <line x1="7" y1="28" x2="27" y2="28" stroke="#EEF3FF" stroke-width="2"/>
           </g>
           <g class="anim-page-drift-2" transform="translate(362, 108)">
-            <rect width="32" height="42" rx="4" fill="#FFFFFF" stroke="#064734" stroke-width="1.2"/>
-            <line x1="6" y1="12" x2="26" y2="12" stroke="#D0D5DD" stroke-width="2"/>
-            <line x1="6" y1="20" x2="22" y2="20" stroke="#0FAF83" stroke-width="2"/>
-            <line x1="6" y1="28" x2="25" y2="28" stroke="#D0D5DD" stroke-width="2"/>
+            <rect width="32" height="42" rx="4" fill="#FFFFFF" stroke="#0E0929" stroke-width="1.2"/>
+            <line x1="6" y1="12" x2="26" y2="12" stroke="#CBD5E1" stroke-width="2"/>
+            <line x1="6" y1="20" x2="22" y2="20" stroke="#92ACFF" stroke-width="2"/>
+            <line x1="6" y1="28" x2="25" y2="28" stroke="#CBD5E1" stroke-width="2"/>
           </g>
 
           <!-- Floating Hardcover Book 1 (Top Left - Deep Emerald Isometric) -->
           <g class="anim-book-float-1" transform="translate(62, 155)">
-            <polygon points="0,24 54,0 82,16 28,40" fill="#064734"/>
-            <polygon points="0,24 28,40 28,54 0,38" fill="#087653"/>
-            <polygon points="28,40 82,16 82,30 28,54" fill="#E9FBF3" stroke="#064734" stroke-width="1"/>
+            <polygon points="0,24 54,0 82,16 28,40" fill="#0E0929"/>
+            <polygon points="0,24 28,40 28,54 0,38" fill="#18123f"/>
+            <polygon points="28,40 82,16 82,30 28,54" fill="#EEF3FF" stroke="#0E0929" stroke-width="1"/>
           </g>
 
           <!-- Floating Hardcover Book 2 (Top Right - Primary Green Isometric) -->
           <g class="anim-book-float-2" transform="translate(388, 165)">
-            <polygon points="0,22 52,0 80,15 28,37" fill="#0FAF83"/>
-            <polygon points="0,22 28,37 28,51 0,36" fill="#064734"/>
-            <polygon points="28,37 80,15 80,29 28,51" fill="#FFFFFF" stroke="#087653" stroke-width="1"/>
+            <polygon points="0,22 52,0 80,15 28,37" fill="#92ACFF"/>
+            <polygon points="0,22 28,37 28,51 0,36" fill="#0E0929"/>
+            <polygon points="28,37 80,15 80,29 28,51" fill="#FFFFFF" stroke="#18123f" stroke-width="1"/>
           </g>
 
           <!-- Floating Hardcover Book 3 (Bottom Left - Dark Navy Isometric) -->
           <g class="anim-book-float-3" transform="translate(76, 305)">
-            <polygon points="0,20 48,0 74,14 26,34" fill="#101828"/>
-            <polygon points="0,20 26,34 26,46 0,32" fill="#064734"/>
-            <polygon points="26,34 74,14 74,26 26,46" fill="#E9FBF3" stroke="#101828" stroke-width="1"/>
+            <polygon points="0,20 48,0 74,14 26,34" fill="#0E0929"/>
+            <polygon points="0,20 26,34 26,46 0,32" fill="#0E0929"/>
+            <polygon points="26,34 74,14 74,26 26,46" fill="#EEF3FF" stroke="#0E0929" stroke-width="1"/>
           </g>
 
           <!-- Floating Hardcover Book 4 (Bottom Right - Emerald Mint) -->
           <g class="anim-book-float-4" transform="translate(384, 300)">
-            <polygon points="0,20 48,0 74,14 26,34" fill="#087653"/>
-            <polygon points="0,20 26,34 26,46 0,32" fill="#064734"/>
-            <polygon points="26,34 74,14 74,26 26,46" fill="#FFFFFF" stroke="#064734" stroke-width="1"/>
+            <polygon points="0,20 48,0 74,14 26,34" fill="#18123f"/>
+            <polygon points="0,20 26,34 26,46 0,32" fill="#0E0929"/>
+            <polygon points="26,34 74,14 74,26 26,46" fill="#FFFFFF" stroke="#0E0929" stroke-width="1"/>
           </g>
 
           <!-- CENTRE PIECE: Large 3D Isometric Open Book with Animated Turning Page -->
           <g class="anim-open-book">
             <!-- Ground Shadow -->
-            <ellipse cx="270" cy="316" rx="120" ry="20" fill="#064734" opacity="0.14"/>
+            <ellipse cx="270" cy="316" rx="120" ry="20" fill="#0E0929" opacity="0.14"/>
             <!-- Outer Hardcover Base -->
-            <polygon points="150,248 270,292 390,248 390,262 270,308 150,262" fill="#064734"/>
+            <polygon points="150,248 270,292 390,248 390,262 270,308 150,262" fill="#0E0929"/>
             <!-- Left Open Page Stack -->
-            <polygon points="156,238 270,278 270,294 156,252" fill="#EAECF0"/>
-            <polygon points="158,214 268,252 268,280 158,240" fill="#FFFFFF" stroke="#D0D5DD" stroke-width="1.2"/>
+            <polygon points="156,238 270,278 270,294 156,252" fill="#E2E8F0"/>
+            <polygon points="158,214 268,252 268,280 158,240" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
             <!-- Text Lines on Left Page -->
-            <line x1="176" y1="230" x2="246" y2="254" stroke="#0FAF83" stroke-width="3" stroke-linecap="round"/>
+            <line x1="176" y1="230" x2="246" y2="254" stroke="#92ACFF" stroke-width="3" stroke-linecap="round"/>
             <line x1="176" y1="242" x2="238" y2="263" stroke="#CBD5E1" stroke-width="2.5" stroke-linecap="round"/>
             <line x1="176" y1="252" x2="244" y2="275" stroke="#CBD5E1" stroke-width="2.5" stroke-linecap="round"/>
 
             <!-- Right Open Page Stack -->
-            <polygon points="270,278 384,238 384,252 270,294" fill="#EAECF0"/>
-            <polygon points="272,252 382,214 382,240 272,280" fill="#FFFFFF" stroke="#D0D5DD" stroke-width="1.2"/>
+            <polygon points="270,278 384,238 384,252 270,294" fill="#E2E8F0"/>
+            <polygon points="272,252 382,214 382,240 272,280" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
             <!-- Text Lines on Right Page -->
-            <line x1="292" y1="254" x2="362" y2="230" stroke="#064734" stroke-width="3" stroke-linecap="round"/>
+            <line x1="292" y1="254" x2="362" y2="230" stroke="#0E0929" stroke-width="3" stroke-linecap="round"/>
             <line x1="292" y1="264" x2="352" y2="243" stroke="#CBD5E1" stroke-width="2.5" stroke-linecap="round"/>
             <line x1="292" y1="274" x2="360" y2="250" stroke="#CBD5E1" stroke-width="2.5" stroke-linecap="round"/>
 
             <!-- Animated Turning Page -->
             <g class="anim-page-flip">
-              <polygon points="270,252 368,205 368,233 270,280" fill="#E9FBF3" stroke="#0FAF83" stroke-width="1.4"/>
-              <line x1="288" y1="254" x2="348" y2="225" stroke="#0FAF83" stroke-width="2.4" stroke-linecap="round"/>
-              <line x1="288" y1="265" x2="340" y2="240" stroke="#087653" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+              <polygon points="270,252 368,205 368,233 270,280" fill="#EEF3FF" stroke="#92ACFF" stroke-width="1.4"/>
+              <line x1="288" y1="254" x2="348" y2="225" stroke="#92ACFF" stroke-width="2.4" stroke-linecap="round"/>
+              <line x1="288" y1="265" x2="340" y2="240" stroke="#18123f" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
             </g>
 
             <!-- Book Spine Accent -->
@@ -278,7 +278,7 @@
       <div>
         <div class="ov-eyebrow"><span class="ov-eyebrow-dot"></span><span>About LibraryDesk</span></div>
         <h2 style="font-size: clamp(1.65rem, 2.8vw, 2.2rem); margin-bottom: 0.85rem;">Built for Modern College Libraries</h2>
-        <p style="font-size: 1rem; color: #667085; line-height: 1.7; margin-bottom: 1rem;">
+        <p style="font-size: 1rem; color: #64748B; line-height: 1.7; margin-bottom: 1rem;">
           <strong>LibraryDesk</strong> transforms traditional campus library operations into a transparent, real-time digital ecosystem.
           From assigning scannable QR codes to every physical copy to enforcing 14-day borrowing policies, managing FIFO waitlists, and delivering digital PDF study materials, every workflow happens seamlessly in one place.
         </p>
@@ -382,35 +382,35 @@
 
       <div class="ld-steps-wrap">
         <svg class="ld-steps-svg-bar" viewBox="0 0 1000 28" preserveAspectRatio="none">
-          <line x1="60" y1="14" x2="940" y2="14" stroke="#EAECF0" stroke-width="3"/>
-          <line x1="60" y1="14" x2="940" y2="14" stroke="#0FAF83" stroke-width="3" stroke-dasharray="10 10" style="animation: ovDashFlow 1.8s linear infinite;"/>
+          <line x1="60" y1="14" x2="940" y2="14" stroke="#E2E8F0" stroke-width="3"/>
+          <line x1="60" y1="14" x2="940" y2="14" stroke="#92ACFF" stroke-width="3" stroke-dasharray="10 10" style="animation: ovDashFlow 1.8s linear infinite;"/>
         </svg>
 
         <div class="ld-steps-row">
           <div class="ld-step-card is-active">
             <span class="ld-step-badge">1</span>
             <h3 style="font-size: 0.96rem; margin-bottom: 0.3rem;">Discover a Book</h3>
-            <p style="font-size: 0.82rem; color: #667085; margin: 0;">Search by title, author, ISBN, department, or personalized recommendations.</p>
+            <p style="font-size: 0.82rem; color: #64748B; margin: 0;">Search by title, author, ISBN, department, or personalized recommendations.</p>
           </div>
           <div class="ld-step-card">
             <span class="ld-step-badge">2</span>
             <h3 style="font-size: 0.96rem; margin-bottom: 0.3rem;">Check Availability</h3>
-            <p style="font-size: 0.82rem; color: #667085; margin: 0;">View real-time physical copy counts, shelf locations, or scan a QR label.</p>
+            <p style="font-size: 0.82rem; color: #64748B; margin: 0;">View real-time physical copy counts, shelf locations, or scan a QR label.</p>
           </div>
           <div class="ld-step-card">
             <span class="ld-step-badge">3</span>
             <h3 style="font-size: 0.96rem; margin-bottom: 0.3rem;">Reserve or Borrow</h3>
-            <p style="font-size: 0.82rem; color: #667085; margin: 0;">Hold an available copy for 48 hours, join the FIFO queue, or issue at desk.</p>
+            <p style="font-size: 0.82rem; color: #64748B; margin: 0;">Hold an available copy for 48 hours, join the FIFO queue, or issue at desk.</p>
           </div>
           <div class="ld-step-card">
             <span class="ld-step-badge">4</span>
             <h3 style="font-size: 0.96rem; margin-bottom: 0.3rem;">Read</h3>
-            <p style="font-size: 0.82rem; color: #667085; margin: 0;">Track your 14-day due date, receive reminders, and access digital PDFs.</p>
+            <p style="font-size: 0.82rem; color: #64748B; margin: 0;">Track your 14-day due date, receive reminders, and access digital PDFs.</p>
           </div>
           <div class="ld-step-card">
             <span class="ld-step-badge">5</span>
             <h3 style="font-size: 0.96rem; margin-bottom: 0.3rem;">Return</h3>
-            <p style="font-size: 0.82rem; color: #667085; margin: 0;">Staff scans QR to log return, auto-allocate to waitlist, and confirm receipt.</p>
+            <p style="font-size: 0.82rem; color: #64748B; margin: 0;">Staff scans QR to log return, auto-allocate to waitlist, and confirm receipt.</p>
           </div>
         </div>
       </div>
@@ -447,27 +447,27 @@
     </div>
   </section>
 
-  <!-- E. Technology Overview -->
+  <!-- E. Campus-Scale Operations Architecture -->
   <section id="technology" class="ld-sec reveal-on-scroll">
     <div class="ld-sec-inner">
       <div class="ld-sec-head">
-        <div class="ov-eyebrow"><span class="ov-eyebrow-dot"></span><span>Platform Architecture</span></div>
-        <h2>How LibraryDesk Works Under the Hood</h2>
-        <p>Structured in clear layers so book searches stay fast, transactions remain accurate, and institutional records stay protected.</p>
+        <div class="ov-eyebrow"><span class="ov-eyebrow-dot"></span><span>Operational Reliability</span></div>
+        <h2>Engineered for Fast, Accurate Library Workflows</h2>
+        <p>Every module connects cleanly so book searches stay responsive, stock counts stay synchronized, and student accounts stay isolated.</p>
       </div>
 
       <div class="ld-tech-diagram">
         <svg viewBox="0 0 1000 30" style="width: 100%; height: 24px; display: block;">
-          <line x1="50" y1="15" x2="950" y2="15" stroke="#EAECF0" stroke-width="2.5"/>
-          <line x1="50" y1="15" x2="950" y2="15" stroke="#0FAF83" stroke-width="2.5" stroke-dasharray="8 8" style="animation: ovDashFlow 1.8s linear infinite;"/>
+          <line x1="50" y1="15" x2="950" y2="15" stroke="#E2E8F0" stroke-width="2.5"/>
+          <line x1="50" y1="15" x2="950" y2="15" stroke="#92ACFF" stroke-width="2.5" stroke-dasharray="8 8" style="animation: ovDashFlow 1.8s linear infinite;"/>
         </svg>
         <div class="ld-tech-grid">
-          <div class="ld-tech-node"><strong>Python 3</strong><span>Core Business Logic</span></div>
-          <div class="ld-tech-node"><strong>Flask</strong><span>Routing &amp; Security</span></div>
-          <div class="ld-tech-node"><strong>MySQL</strong><span>Transactional Storage</span></div>
-          <div class="ld-tech-node"><strong>HTML5 &amp; Jinja2</strong><span>Dynamic Templates</span></div>
-          <div class="ld-tech-node"><strong>CSS3</strong><span>Responsive Design</span></div>
-          <div class="ld-tech-node"><strong>JavaScript</strong><span>QR, Charts &amp; Motion</span></div>
+          <div class="ld-tech-node"><strong>Instant Search</strong><span>Title, Author &amp; ISBN</span></div>
+          <div class="ld-tech-node"><strong>QR Tracking</strong><span>Per-Copy Verification</span></div>
+          <div class="ld-tech-node"><strong>Loan Rules</strong><span>3 Books &bull; 14 Days</span></div>
+          <div class="ld-tech-node"><strong>FIFO Holds</strong><span>48-Hour Expiry</span></div>
+          <div class="ld-tech-node"><strong>Fine Control</strong><span>₹2/Day &amp; Receipts</span></div>
+          <div class="ld-tech-node"><strong>Mobile Access</strong><span>QR Phone Pairing</span></div>
         </div>
       </div>
     </div>
@@ -523,9 +523,9 @@
       <div>
         <div style="font-weight: 700; color: #FFFFFF; margin-bottom: 0.65rem;">Quick Access</div>
         <div style="display: flex; flex-direction: column; gap: 0.45rem;">
+          <a href="{{ url_for('mobile_connect.index') }}">Connect My Phone (QR)</a>
           <a href="{{ url_for('qr.scan') }}">QR Code Scanner</a>
           <a href="{{ url_for('digital_library.index') }}">Digital PDF Library</a>
-          <a href="{{ url_for('health_check') }}">System Health Endpoint</a>
         </div>
       </div>
     </div>

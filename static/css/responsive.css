@@ -23,12 +23,17 @@
     }
 
     .charts-grid,
-    .dashboard-split-grid {
+    .dashboard-split-grid,
+    .staff-ops-groups {
         grid-template-columns: 1fr;
     }
 }
 
 @media (max-width: 768px) {
+    html, body {
+        overflow-x: hidden;
+    }
+
     .app-container {
         flex-direction: column;
     }
@@ -54,11 +59,24 @@
     }
 
     .content-area {
-        padding: 1.25rem 1rem;
+        padding: 1.15rem 0.9rem;
     }
 
     .topbar {
-        padding: 0 1rem;
+        padding: 0.65rem 1rem;
+        height: auto;
+        min-height: var(--topbar-height);
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .topbar-right {
+        flex-wrap: wrap;
+        gap: 0.45rem;
+    }
+
+    .quick-hub-grid {
+        grid-template-columns: 1fr;
     }
 
     .stats-grid {

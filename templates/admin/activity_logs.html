@@ -61,7 +61,7 @@
           {% for log in logs %}
           <tr>
             <td><small>{{ log.created_at | format_date('%d %b %Y %H:%M:%S') }}</small></td>
-            <td><strong>{{ log.actor_username }}</strong><br><small style="color: var(--looop-muted);">{{ log.actor_role }}</small></td>
+            <td><strong>{{ log.actor_username }}</strong><br><small style="color: var(--text-muted);">{{ log.actor_role }}</small></td>
             <td><span class="badge badge-primary">{{ log.action }}</span></td>
             <td><small>{% if log.target_type %}{{ log.target_type }} #{{ log.target_id or '' }}{% else %}—{% endif %}</small></td>
             <td>{{ log.summary }}</td>

@@ -84,7 +84,7 @@
         <tbody>
           {% for res in resources %}
           <tr>
-            <td><strong>{{ res.title }}</strong><br><small style="color: var(--looop-muted);">{{ res.subject }} &bull; {{ res.original_filename }}</small></td>
+            <td><strong>{{ res.title }}</strong><br><small style="color: var(--text-muted);">{{ res.subject }} &bull; {{ res.original_filename }}</small></td>
             <td><span class="badge badge-primary">{{ res.department }}</span> {{ res.semester or '' }}</td>
             <td>{{ res.category }}</td>
             <td>{{ res.file_size_label }}</td>
@@ -100,7 +100,7 @@
                 <a href="{{ url_for('digital_library.view_pdf', resource_id=res.id) }}" target="_blank" class="btn btn-sm btn-outline-primary">View</a>
                 <form action="{{ url_for('digital_library.toggle', resource_id=res.id) }}" method="POST" style="margin: 0;">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  <button type="submit" class="btn btn-sm {{ 'btn-dark' if res.is_active else 'btn-primary' }}">
+                  <button type="submit" class="btn btn-sm {{ 'btn-dark' if res.is_active else 'btn-primary' }}" {% if res.is_active %}data-confirm="Hide this digital resource from students?"{% endif %}>
                     {{ 'Deactivate' if res.is_active else 'Activate' }}
                   </button>
                 </form>

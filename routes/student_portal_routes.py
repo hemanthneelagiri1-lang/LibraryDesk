@@ -109,7 +109,7 @@ def profile():
 @student_portal_bp.route("/catalogue")
 @student_required
 def catalogue():
-    page = request.args.get("page", 1, type=int)
+    page = max(1, request.args.get("page", 1, type=int))
     limit = 15
     offset = (page - 1) * limit
     search = request.args.get("search", "").strip()
@@ -193,7 +193,7 @@ def cancel_reservation(reservation_id):
 @student_required
 def notifications():
     student_id = session.get("student_id")
-    page = request.args.get("page", 1, type=int)
+    page = max(1, request.args.get("page", 1, type=int))
     filter_mode = request.args.get("filter", "all").strip().lower()
     unread_only = filter_mode == "unread"
     limit = 15

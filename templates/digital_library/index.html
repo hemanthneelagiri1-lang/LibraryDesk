@@ -61,9 +61,9 @@
           {% if res.semester %}<span class="badge badge-success">{{ res.semester }}</span>{% endif %}
         </div>
         <h3 style="font-size: 1rem; margin: 0 0 0.25rem;">{{ res.title }}</h3>
-        <div style="font-size: 0.82rem; font-weight: 600; color: var(--looop-dark); margin-bottom: 0.4rem;">{{ res.subject }}</div>
-        <p style="font-size: 0.82rem; color: var(--looop-muted); margin: 0 0 0.65rem;">{{ res.description or 'Official department PDF study resource.' }}</p>
-        <div style="font-size: 0.75rem; color: var(--looop-muted);">
+        <div style="font-size: 0.82rem; font-weight: 600; color: var(--blue-oxford-light); margin-bottom: 0.4rem;">{{ res.subject }}</div>
+        <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0 0 0.65rem;">{{ res.description or 'Official department PDF study resource.' }}</p>
+        <div style="font-size: 0.75rem; color: var(--text-muted);">
           Size: <strong>{{ res.file_size_label }}</strong> &bull; Uploaded: {{ res.created_at | format_date }}
         </div>
       </div>

@@ -8,7 +8,7 @@ student_bp = Blueprint("students", __name__, url_prefix="/students")
 @student_bp.route("")
 @staff_required
 def index():
-    page = request.args.get("page", 1, type=int)
+    page = max(1, request.args.get("page", 1, type=int))
     limit = 15
     offset = (page - 1) * limit
     search = request.args.get("search", "").strip()
