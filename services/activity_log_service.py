@@ -45,7 +45,7 @@ class ActivityLogService:
                 actor_user_id = actor_user_id if actor_user_id is not None else session.get("user_id")
                 actor_username = actor_username or session.get("username") or "system"
                 actor_role = actor_role or session.get("role") or "system"
-                ip_address = ip_address or (request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or request.remote_addr)
+                ip_address = ip_address or request.remote_addr
             else:
                 actor_username = actor_username or "system"
                 actor_role = actor_role or "system"

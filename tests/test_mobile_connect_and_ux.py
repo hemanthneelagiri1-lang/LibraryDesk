@@ -6,9 +6,11 @@ from config import Config, TestConfig
 from database.connection import get_db_cursor
 from database.migrations import run_migrations
 from services.auth_service import AuthService
+from services.book_service import BookService
 from services.loan_service import LoanService
 from services.mobile_connect_service import MobileConnectService
 from services.notification_service import NotificationService
+from services.qr_service import QRService
 from services.student_service import StudentService
 from utils import network as network_utils
 from utils.rate_limit import reset_rate_limits
@@ -114,7 +116,6 @@ def test_student_and_staff_simplified_navigation_dashboards(monkeypatch, mc_app)
 def test_mobile_qr_connection_lifecycle_security_and_revocation(monkeypatch, mc_app):
     _patch_test_db(monkeypatch)
     monkeypatch.setattr(network_utils, "detect_lan_ipv4", lambda: "192.168.0.137")
-    monkeypatch.setattr(Config, "PUBLIC_BASE_URL", "")
     monkeypatch.setattr(Config, "LAN_BASE_URL", "")
     uid = uuid.uuid4().hex[:6].lower()
 
@@ -306,9 +307,8 @@ def test_lan_ipv4_detection_and_url_selection_modes(monkeypatch):
     )
     assert network_utils.detect_lan_ipv4() == "192.168.0.137"
 
-    # Mode 1: Local Wi-Fi auto mode when opened on 127.0.0.1 or 0.0.0.0
+    # Mode 1: Local Wi-Fi auto mode when opened on 127.0.0.1, localhost, or 0.0.0.0
     monkeypatch.setattr(network_utils, "detect_lan_ipv4", lambda: "192.168.0.137")
-    monkeypatch.setattr(Config, "PUBLIC_BASE_URL", "")
     monkeypatch.setattr(Config, "LAN_BASE_URL", "")
     monkeypatch.setattr(Config, "PORT", 5000)
 
@@ -316,54 +316,53 @@ def test_lan_ipv4_detection_and_url_selection_modes(monkeypatch):
     assert res_local["mode"] == "lan_auto"
     assert res_local["base_url"] == "http://192.168.0.137:5000"
 
+    res_localhost = network_utils.resolve_phone_base_url("http://localhost:5055/", Config)
+    assert res_localhost["mode"] == "lan_auto"
+    assert res_localhost["base_url"] == "http://192.168.0.137:5055"
+
     res_zero = network_utils.resolve_phone_base_url("http://0.0.0.0:5000/", Config)
     assert res_zero["base_url"] == "http://192.168.0.137:5000"
     assert "0.0.0.0" not in res_zero["base_url"]
     assert "127.0.0.1" not in res_zero["base_url"]
 
-    # Mode 2: Manual LAN URL override
+    # Default HTTP port 80 omits :80 cleanly
+    res_port80 = network_utils.resolve_phone_base_url("http://127.0.0.1:80/", Config)
+    assert res_port80["base_url"] == "http://192.168.0.137"
+
+    # Mode 2: Manual LAN_BASE_URL override (adds active port if omitted; preserves explicit port)
     monkeypatch.setattr(Config, "LAN_BASE_URL", "192.168.1.55")
     res_manual = network_utils.resolve_phone_base_url("http://127.0.0.1:5000/", Config)
     assert res_manual["mode"] == "lan_manual"
     assert res_manual["base_url"] == "http://192.168.1.55:5000"
 
-    # Mode 3: Explicit HTTPS base URL override always takes precedence over local LAN URLs
-    monkeypatch.setattr(Config, "PUBLIC_BASE_URL", "https://librarydesk.example.edu/")
-    res_net = network_utils.resolve_phone_base_url("http://127.0.0.1:5000/", Config)
-    assert res_net["mode"] == "internet"
-    assert res_net["is_production"] is True
-    assert res_net["base_url"] == "https://librarydesk.example.edu"
+    monkeypatch.setattr(Config, "LAN_BASE_URL", "http://192.168.1.55:5080/")
+    res_manual_port = network_utils.resolve_phone_base_url("http://127.0.0.1:5000/", Config)
+    assert res_manual_port["base_url"] == "http://192.168.1.55:5080"
 
-    # Mode 4: Public reverse proxy domain without explicit PUBLIC_BASE_URL never exposes LAN IP
-    monkeypatch.setattr(Config, "PUBLIC_BASE_URL", "")
+    # Rejects unsafe non-routable hosts in LAN_BASE_URL and falls back to auto-detected LAN IP
+    for bad_host in ("http://127.0.0.1:5000", "http://localhost:5000", "http://0.0.0.0:5000", "http://[::1]:5000"):
+        norm_bad, norm_err = network_utils.normalize_base_url(bad_host)
+        assert norm_bad is None and norm_err
+        monkeypatch.setattr(Config, "LAN_BASE_URL", bad_host)
+        res_fallback = network_utils.resolve_phone_base_url("http://127.0.0.1:5000/", Config)
+        assert res_fallback["base_url"] == "http://192.168.0.137:5000"
+        assert res_fallback["warning"]
+
+    # Mode 3: Request coming from a second device on the same Wi-Fi LAN preserves that LAN origin
     monkeypatch.setattr(Config, "LAN_BASE_URL", "")
-    res_proxy = network_utils.resolve_phone_base_url("https://librarydesk.example.edu/", Config)
-    assert res_proxy["mode"] == "proxy_request"
-    assert res_proxy["base_url"] == "https://librarydesk.example.edu"
+    res_lan_req = network_utils.resolve_phone_base_url("http://192.168.0.137:5000/", Config)
+    assert res_lan_req["mode"] == "lan_request"
+    assert res_lan_req["base_url"] == "http://192.168.0.137:5000"
 
-    # Invalid PUBLIC_BASE_URL pointing to localhost is rejected safely
-    monkeypatch.setattr(Config, "PUBLIC_BASE_URL", "http://127.0.0.1:5000")
-    res_bad_pub = network_utils.resolve_phone_base_url("http://127.0.0.1:5000/", Config)
-    assert res_bad_pub["mode"] == "invalid_public_url"
-    assert res_bad_pub["base_url"] is None
-    assert "cannot be opened by a phone" in res_bad_pub["warning"]
+    # Offline / unavailable LAN never falls back to localhost or 0.0.0.0
+    monkeypatch.setattr(network_utils, "detect_lan_ipv4", lambda: None)
+    res_offline = network_utils.resolve_phone_base_url("http://127.0.0.1:5000/", Config)
+    assert res_offline["mode"] == "unavailable"
+    assert res_offline["base_url"] is None
+    assert res_offline["warning"]
 
-    # Production non-debug without public URL rejects local leakage
-    monkeypatch.setattr(Config, "PUBLIC_BASE_URL", "")
-    class _ProdNoPub:
-        FLASK_ENV = "production"
-        DEBUG = False
-        TESTING = False
-        PORT = 5000
-        PUBLIC_BASE_URL = ""
-        LAN_BASE_URL = ""
-        SESSION_COOKIE_SECURE = True
-
-    res_prod_miss = network_utils.resolve_phone_base_url("http://127.0.0.1:5000/", _ProdNoPub)
-    assert res_prod_miss["mode"] == "missing_public_url"
-    assert res_prod_miss["base_url"] is None
-
-    # Local HTTP + SESSION_COOKIE_SECURE warning detection
+    # Restore LAN detector for local HTTP + SESSION_COOKIE_SECURE warning check
+    monkeypatch.setattr(network_utils, "detect_lan_ipv4", lambda: "192.168.0.137")
     monkeypatch.setattr(Config, "SESSION_COOKIE_SECURE", True)
     res_cookie_warn = network_utils.resolve_phone_base_url("http://127.0.0.1:5000/", Config)
     assert res_cookie_warn["cookie_secure_mismatch"] is True
@@ -372,13 +371,12 @@ def test_lan_ipv4_detection_and_url_selection_modes(monkeypatch):
 
 def test_connect_phone_ui_no_localhost_fallback_and_db_resilience(monkeypatch, mc_app):
     _patch_test_db(monkeypatch)
-    monkeypatch.setattr(Config, "PUBLIC_BASE_URL", "")
     monkeypatch.setattr(Config, "LAN_BASE_URL", "")
     monkeypatch.setattr(network_utils, "detect_lan_ipv4", lambda: "192.168.0.137")
 
     uid = uuid.uuid4().hex[:6].lower()
     stu_code = f"NET{uid.upper()}"
-    ok, _ = AuthService.register_student_account(
+    ok, stu_id = AuthService.register_student_account(
         stu_code, "Net Test Student", f"net_{uid}@college.edu", "9876543288", "CSE", 2, "Pass1234"
     )
     assert ok
@@ -397,6 +395,11 @@ def test_connect_phone_ui_no_localhost_fallback_and_db_resilience(monkeypatch, m
     assert "Local Wi-Fi Mode" in html_wifi
     assert "http://192.168.0.137:5000" in html_wifi
     assert "http://127.0.0.1:5000/connect-phone/" not in html_wifi
+    assert "http://0.0.0.0:5000/connect-phone/" not in html_wifi
+
+    m_pair = re.search(r"/connect-phone/status/(\d+)", html_wifi)
+    assert m_pair is not None
+    active_pid = int(m_pair.group(1))
 
     # 2. Manual LAN URL form override & invalid localhost rejection
     r_bad_lan = client.post(
@@ -423,19 +426,90 @@ def test_connect_phone_ui_no_localhost_fallback_and_db_resilience(monkeypatch, m
     )
     assert b"http://192.168.0.137:5000" in r_reset_lan.data
 
-    # 3. Explicit HTTPS override switches cleanly to HTTPS
-    monkeypatch.setattr(Config, "PUBLIC_BASE_URL", "https://librarydesk-public.example.edu")
-    res_pub = client.get("/connect-phone", base_url="http://127.0.0.1:5000")
-    html_pub = res_pub.data.decode("utf-8")
-    assert "Internet Mode (HTTPS)" in html_pub
-    assert "https://librarydesk-public.example.edu" in html_pub
+    # 3. Simulated second device on same Wi-Fi LAN completes pairing & receives revocable record
+    _, lan_tok_info = MobileConnectService.create_pairing_session("student", stu_id, "192.168.0.137")
+    phone_client = mc_app.test_client()
+    r_phone_login = phone_client.get(
+        f"/connect-phone/{lan_tok_info['raw_token']}",
+        base_url="http://192.168.0.137:5000",
+    )
+    assert r_phone_login.status_code == 200
+    assert b"Sign In to Connect Your Phone" in r_phone_login.data
+
+    phone_client.post(
+        "/student/login",
+        data={"identifier": stu_code, "password": "Pass1234"},
+        base_url="http://192.168.0.137:5000",
+    )
+    r_phone_ready = phone_client.get(
+        f"/connect-phone/{lan_tok_info['raw_token']}",
+        base_url="http://192.168.0.137:5000",
+    )
+    assert r_phone_ready.status_code == 200
+    assert b"Confirm Mobile Connection" in r_phone_ready.data
+
+    r_phone_done = phone_client.post(
+        f"/connect-phone/{lan_tok_info['raw_token']}/confirm",
+        data={"device_label": "Wi-Fi Test Phone"},
+        base_url="http://192.168.0.137:5000",
+    )
+    assert r_phone_done.status_code == 200
+    assert b"Phone Connected Successfully" in r_phone_done.data
+    r_stat_lan = client.get(
+        f"/connect-phone/status/{lan_tok_info['pairing_id']}",
+        base_url="http://127.0.0.1:5000",
+    )
+    assert r_stat_lan.status_code == 200
+    assert r_stat_lan.get_json()["status"] == "CONFIRMED"
+
+    # 3b. Staff book copy QR management & labels never embed localhost/0.0.0.0
+    adm_user = f"qradm_{uid}"
+    AuthService.create_user("QR Local Admin", adm_user, "AdminPass123", role="administrator", config_class=TestConfig)
+    ok_b, book_id = BookService.create_book(
+        f"LAN QR Book {uid}", "Author LAN", "Pub", "CSE", 2024, 1, "LAN-A1", f"978-{uid}-LAN", department="CSE"
+    )
+    assert ok_b
+    copies = QRService.get_copies_for_book(book_id)
+    assert len(copies) == 1
+
+    staff_client = mc_app.test_client()
+    staff_client.post(
+        "/login",
+        data={"login_type": "staff", "username": adm_user, "password": "AdminPass123"},
+        base_url="http://127.0.0.1:5000",
+    )
+
+    called_urls = []
+    orig_svg = QRService.generate_qr_svg
+
+    def _capture_qr(data_text, box_size=5):
+        called_urls.append(data_text)
+        return orig_svg(data_text, box_size=box_size)
+
+    monkeypatch.setattr(QRService, "generate_qr_svg", staticmethod(_capture_qr))
+    r_bc = staff_client.get(f"/books/{book_id}/qr", base_url="http://127.0.0.1:5000")
+    assert r_bc.status_code == 200
+    assert called_urls and called_urls[-1].startswith("http://192.168.0.137:5000/qr/view/")
+
+    # Offline fallback for book copy QR never leaks http://127.0.0.1 or http://0.0.0.0
+    monkeypatch.setattr(network_utils, "detect_lan_ipv4", lambda: None)
+    called_urls.clear()
+    zero_staff = mc_app.test_client()
+    zero_staff.post(
+        "/login",
+        data={"login_type": "staff", "username": adm_user, "password": "AdminPass123"},
+        base_url="http://0.0.0.0:5000",
+    )
+    r_bc_off = zero_staff.get(f"/books/{book_id}/qr", base_url="http://0.0.0.0:5000")
+    assert r_bc_off.status_code == 200
+    assert called_urls and called_urls[-1].startswith("/qr/view/")
+    assert "0.0.0.0" not in called_urls[-1] and "127.0.0.1" not in called_urls[-1]
 
     # 4. Offline / no LAN interface gracefully shows warning instead of localhost QR
-    monkeypatch.setattr(Config, "PUBLIC_BASE_URL", "")
-    monkeypatch.setattr(network_utils, "detect_lan_ipv4", lambda: None)
     res_off = client.get("/connect-phone", base_url="http://127.0.0.1:5000")
     assert res_off.status_code == 200
     assert b"No Phone-Accessible Address Found" in res_off.data
+    assert active_pid > 0
 
     # 5. Unknown pairing token & database failure handled gracefully
     r_inv = client.get("/connect-phone/nonexistent_invalid_token_123456", base_url="http://127.0.0.1:5000")

@@ -67,7 +67,10 @@ def test_student_and_staff_department_catalogue_routes(monkeypatch, cat_app):
 
     res = client.get("/student/catalogue?department=AI/DS")
     assert res.status_code == 200
-    assert b"Artificial Intelligence: A Modern Approach" in res.data
     assert b"images/covers/aids.svg" in res.data
     assert b"images/covers/fallback.svg" in res.data
+
+    res_title = client.get("/student/catalogue?department=AI/DS&search=Artificial+Intelligence")
+    assert res_title.status_code == 200
+    assert b"Artificial Intelligence: A Modern Approach" in res_title.data
 

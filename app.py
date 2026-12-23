@@ -3,7 +3,7 @@ import os
 from decimal import Decimal
 from datetime import date, datetime
 from flask import Flask, jsonify, render_template, request, session, url_for
-from config import Config, get_config
+from config import Config
 from database.connection import get_db_cursor
 from utils.security import generate_csrf_token, validate_csrf
 from routes import (
@@ -28,7 +28,7 @@ from routes import (
 def create_app(config_class=None):
     """Application factory for LibraryDesk."""
     if config_class is None:
-        config_class = get_config()
+        config_class = Config
 
     app = Flask(__name__)
     app.config.from_object(config_class)

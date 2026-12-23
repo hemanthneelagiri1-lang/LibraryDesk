@@ -11,8 +11,9 @@ qr_bp = Blueprint("qr", __name__)
 
 def _book_qr_scan_url(qr_token: str) -> str:
     ctx = resolve_phone_base_url(request.url_root)
-    base = ctx.get("base_url") or request.url_root.rstrip("/")
-    return f"{base}{url_for('qr.view_copy', token=qr_token)}"
+    base = ctx.get("base_url")
+    path = url_for("qr.view_copy", token=qr_token)
+    return f"{base}{path}" if base else path
 
 DEPARTMENTS = ["CSE", "AI/DS", "ECE", "EEE", "MECH", "CIVIL", "CHEM", "IT"]
 

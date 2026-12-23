@@ -14,8 +14,7 @@ logger = logging.getLogger(__name__)
 
 
 def _client_ip() -> str:
-    fwd = request.headers.get("X-Forwarded-For", "").split(",")[0].strip()
-    return (fwd or request.remote_addr or "unknown")[:64]
+    return (request.remote_addr or "unknown")[:64]
 
 
 def _current_account():
@@ -37,7 +36,7 @@ def _active_port() -> int:
 def index():
     """
     Desktop "Connect My Phone" screen.
-    - Automatically picks HTTPS public URL in Internet mode or usable LAN IPv4 URL on local Wi-Fi.
+    - Uses the computer's active local Wi-Fi LAN IPv4 address (or configured LAN_BASE_URL).
     - Never embeds 127.0.0.1, localhost, or 0.0.0.0 inside a phone QR code.
     """
     manual_lan_url = session.get("manual_lan_url") or ""
@@ -169,11 +168,6 @@ def index():
 @login_required
 def set_lan_url():
     """Allow local users to override or reset the LAN Wi-Fi base URL if auto-detection hits a virtual adapter."""
-    conn_info = MobileConnectService.resolve_connection_context(request.url_root)
-    if conn_info.get("is_production"):
-        flash("Custom Wi-Fi LAN override is disabled in public Internet mode.", "warning")
-        return redirect(url_for("mobile_connect.index"))
-
     raw = request.form.get("lan_url", "").strip()
     if not raw or request.form.get("reset_lan") == "1":
         session.pop("manual_lan_url", None)

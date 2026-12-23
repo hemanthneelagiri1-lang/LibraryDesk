@@ -1,7 +1,7 @@
 import uuid
 import pytest
 from app import create_app
-from config import Config, ProductionConfig, TestConfig
+from config import Config, TestConfig
 from database.migrations import run_migrations
 from services.auth_service import AuthService
 from services.book_service import BookService
@@ -30,13 +30,15 @@ def test_health_endpoint_and_security_headers(monkeypatch, prod_test_app):
     assert res.headers.get("Referrer-Policy") == "strict-origin-when-cross-origin"
 
 
-def test_production_config_hardening():
-    assert ProductionConfig.DEBUG is False
-    assert ProductionConfig.FLASK_ENV == "production"
-    assert ProductionConfig.SESSION_COOKIE_HTTPONLY is True
-    assert ProductionConfig.SESSION_COOKIE_SAMESITE == "Lax"
-    assert ProductionConfig.PREFERRED_URL_SCHEME == "https"
-    assert ProductionConfig.MAX_CONTENT_LENGTH >= 4 * 1024 * 1024
+def test_local_config_defaults_and_security_settings():
+    assert Config.HOST
+    assert int(Config.PORT) > 0
+    assert Config.DB_HOST == "localhost"
+    assert not hasattr(Config, "PUBLIC_BASE_URL")
+    assert Config.SESSION_COOKIE_HTTPONLY is True
+    assert Config.SESSION_COOKIE_SAMESITE == "Lax"
+    assert Config.MAX_CONTENT_LENGTH >= 4 * 1024 * 1024
+    assert Config.PAIRING_TOKEN_SECONDS >= 60
 
 
 def test_book_sorting_and_payments_pagination(monkeypatch, prod_test_app):

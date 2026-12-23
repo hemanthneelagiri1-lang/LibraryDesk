@@ -59,9 +59,7 @@
   <div class="card" style="padding: 1.65rem; text-align: center;">
     {% if conn_info %}
       <div style="display: flex; justify-content: center; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.9rem;">
-        {% if conn_info.mode in ('internet', 'proxy_request') %}
-          <span class="badge badge-active">Internet Mode (HTTPS)</span>
-        {% elif conn_info.mode in ('lan_auto', 'lan_manual', 'lan_request') %}
+        {% if conn_info.base_url %}
           <span class="badge badge-active">Local Wi-Fi Mode</span>
         {% else %}
           <span class="badge badge-overdue">Network Setup Required</span>
@@ -160,7 +158,7 @@
       {% endif %}
     </div>
 
-    {% if conn_info and not conn_info.is_production %}
+    {% if conn_info %}
     <div class="card" style="padding: 1.35rem;">
       <h3 style="font-size: 1rem; color: var(--blue-oxford); margin-bottom: 0.35rem;">Wi-Fi Address &amp; Troubleshooting</h3>
       <p style="font-size: 0.84rem; color: var(--text-secondary); margin-bottom: 0.85rem;">

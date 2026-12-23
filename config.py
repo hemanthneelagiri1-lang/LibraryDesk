@@ -28,11 +28,10 @@ class Config:
     FINE_RATE_PER_DAY = Decimal(str(os.getenv("FINE_RATE_PER_DAY", "2.00")))
     RESERVATION_EXPIRY_HOURS = int(os.getenv("RESERVATION_EXPIRY_HOURS", 48))
 
-    # Upload & Request Limits
+    # Upload, Request Limits & Local Wi-Fi Mobile Pairing
     MAX_CONTENT_LENGTH = int(os.getenv("MAX_CONTENT_LENGTH", 20 * 1024 * 1024))  # 20 MB (supports PDF resources)
     UPLOAD_ROOT = os.getenv("UPLOAD_ROOT", "")
     DIGITAL_UPLOAD_ROOT = os.getenv("DIGITAL_UPLOAD_ROOT", "")
-    PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").strip().rstrip("/")
     LAN_BASE_URL = os.getenv("LAN_BASE_URL", "").strip().rstrip("/")
     PAIRING_TOKEN_SECONDS = int(os.getenv("PAIRING_TOKEN_SECONDS", 180))
 
@@ -53,14 +52,6 @@ class Config:
     PERMANENT_SESSION_LIFETIME = 86400  # 24 hours in seconds
 
 
-class ProductionConfig(Config):
-    """Hardened configuration when FLASK_ENV=production is explicitly enabled."""
-    DEBUG = False
-    FLASK_ENV = "production"
-    SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "1") == "1"
-    PREFERRED_URL_SCHEME = "https"
-
-
 class TestConfig(Config):
     """Configuration for automated testing."""
     TESTING = True
@@ -68,11 +59,3 @@ class TestConfig(Config):
     SESSION_COOKIE_SECURE = False
     DB_NAME = os.getenv("TEST_DB_NAME", "library_management_test")
     SECRET_KEY = "test-secret-key-do-not-use-in-production"
-
-
-def get_config():
-    """Select active configuration class based on FLASK_ENV."""
-    env = os.getenv("FLASK_ENV", "development").strip().lower()
-    if env == "production":
-        return ProductionConfig
-    return Config

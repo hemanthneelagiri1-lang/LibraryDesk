@@ -140,7 +140,7 @@ $$\text{Outstanding Balance} = \text{Assessed Fine} - \sum \text{Successful Paym
 library_management_system/
 │
 ├── app.py                   # Flask Application Factory, context processors & error handlers
-├── config.py                # Configuration loader with .env bindings & test configs
+├── config.py                # Local configuration loader with .env bindings & test configs
 ├── requirements.txt         # Production & testing Python dependencies
 ├── .env.example             # Safe template of environment variables
 ├── .env                     # Local environment settings (DB host, port, secrets)
@@ -244,11 +244,12 @@ Copy `.env.example` to `.env` and verify database credentials:
 ```powershell
 Copy-Item .env.example .env
 ```
-Ensure `.env` contains your MySQL settings:
+Ensure `.env` contains your local Windows & MySQL settings:
 ```ini
 SECRET_KEY=b91a7e2c9438d821ea8f76395dcfae9187cb234b67e891234
 FLASK_ENV=development
 FLASK_DEBUG=1
+HOST=0.0.0.0
 PORT=5000
 
 DB_HOST=localhost
@@ -260,6 +261,11 @@ DB_NAME=library_management
 MAX_ACTIVE_BOOKS=3
 DEFAULT_LOAN_DAYS=14
 FINE_RATE_PER_DAY=2.00
+
+# Optional local Wi-Fi QR phone access overrides
+SESSION_COOKIE_SECURE=0
+LAN_BASE_URL=
+PAIRING_TOKEN_SECONDS=180
 ```
 
 ### Step 6: Run Safe Database Migrations & Seed Department Catalogue
@@ -311,7 +317,7 @@ The test suite covers:
 - **`tests/test_analytics_and_recommendations.py`**: Real-data SQL aggregations with filters and history/fallback book recommendations.
 - **`tests/test_digital_library_and_logs.py`**: Strict PDF validation (`%PDF-`), storage outside `static/`, authorized streaming/downloads, and secret-redacted immutable admin activity logs.
 - **`tests/test_overview_and_animations.py`** & **`tests/test_home_page.py`**: Public landing page, animated workflows, and brand-clean UI verification.
-- **`tests/test_production_and_ui.py`**: `/health` endpoint, HTTP security headers, `ProductionConfig` hardening, SQL-safe sorting, payment pagination, and route rendering for all roles.
+- **`tests/test_production_and_ui.py`**: `/health` endpoint, HTTP security headers, local config security defaults, SQL-safe sorting, payment pagination, and route rendering for all roles.
 - **`tests/test_fines.py`**, **`tests/test_loan_rules.py`**, **`tests/test_validations.py`**: Core borrowing rules, fine math, and input validations.
 
 ---

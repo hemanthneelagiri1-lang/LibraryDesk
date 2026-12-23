@@ -112,10 +112,10 @@ def detect_lan_ipv4() -> str | None:
     return candidates[0] if candidates else None
 
 
-def normalize_base_url(raw_url: str, default_scheme: str = "https"):
+def normalize_base_url(raw_url: str, default_scheme: str = "http"):
     """
-    Validate and normalize an explicit base URL (PUBLIC_BASE_URL or LAN_BASE_URL).
-    Rejects localhost, 127.0.0.1, 0.0.0.0, ::1, and non-HTTP(S) schemes.
+    Validate and normalize an explicit local Wi-Fi base URL (LAN_BASE_URL).
+    Rejects localhost, 127.0.0.1, 0.0.0.0, ::1, link-local hosts, and non-HTTP(S) schemes.
     Returns (normalized_base_url, error_message).
     """
     if not raw_url or not raw_url.strip():
@@ -149,21 +149,17 @@ def normalize_base_url(raw_url: str, default_scheme: str = "https"):
 
 def resolve_phone_base_url(request_url_root: str = "", config_class=None, lan_override: str = None) -> dict:
     """
-    Automatically choose the best phone-accessible URL for QR codes:
-    1. Internet / Production mode: uses valid PUBLIC_BASE_URL (or public HTTPS reverse-proxy host).
-    2. Local Wi-Fi mode: prefers manual LAN override (`lan_override` / LAN_BASE_URL), valid request LAN IP,
-       or automatically detected LAN IPv4 address + active server port.
+    Resolve the local Wi-Fi URL used inside mobile QR codes on Windows:
+    1. Prefers an explicit LAN override (`lan_override` or `LAN_BASE_URL`).
+    2. Uses the incoming private LAN IPv4 address if already browsing via Wi-Fi LAN.
+    3. Substitutes the computer's detected LAN IPv4 address + active port when browsing via 127.0.0.1 / localhost / 0.0.0.0.
     Never returns localhost, 127.0.0.1, ::1, or 0.0.0.0.
     """
     from config import Config
 
     cfg = config_class or Config
-    configured_public = (getattr(cfg, "PUBLIC_BASE_URL", "") or "").strip()
     configured_lan = (lan_override if lan_override is not None else getattr(cfg, "LAN_BASE_URL", "") or "").strip()
     port = int(getattr(cfg, "PORT", 5000))
-    flask_env = (getattr(cfg, "FLASK_ENV", "development") or "development").strip().lower()
-    debug_mode = bool(getattr(cfg, "DEBUG", False))
-    testing_mode = bool(getattr(cfg, "TESTING", False))
     session_cookie_secure = bool(getattr(cfg, "SESSION_COOKIE_SECURE", False))
 
     parsed_req = urlparse((request_url_root or "").strip())
@@ -172,79 +168,16 @@ def resolve_phone_base_url(request_url_root: str = "", config_class=None, lan_ov
     req_port = parsed_req.port
     active_port = req_port or port
 
-    # 1. Explicit PUBLIC_BASE_URL always takes precedence (Internet mode)
-    if configured_public:
-        norm_public, err = normalize_base_url(configured_public, default_scheme="https")
-        if err or not norm_public:
-            return {
-                "base_url": None,
-                "mode": "invalid_public_url",
-                "is_production": True,
-                "is_https": False,
-                "detected_lan_ip": None,
-                "warning": f"PUBLIC_BASE_URL is invalid: {err} Update PUBLIC_BASE_URL with your live https:// domain.",
-                "cookie_secure_mismatch": False,
-            }
-        is_https = norm_public.startswith("https://")
-        warning = None
-        if not is_https:
-            warning = "PUBLIC_BASE_URL uses http:// instead of https://. Camera scanning and secure cookies work best over HTTPS."
-        return {
-            "base_url": norm_public,
-            "mode": "internet",
-            "is_production": True,
-            "is_https": is_https,
-            "detected_lan_ip": None,
-            "warning": warning,
-            "cookie_secure_mismatch": (not is_https and session_cookie_secure),
-        }
-
-    # 2. Public host request without explicit PUBLIC_BASE_URL (e.g., reverse-proxy domain)
-    req_is_public_domain = bool(
-        req_host and (not is_non_routable_host(req_host)) and (not is_private_lan_ip(req_host))
-    )
-    if req_is_public_domain:
-        netloc = parsed_req.netloc
-        base_url = f"{req_scheme}://{netloc}".rstrip("/")
-        is_https = req_scheme == "https"
-        warning = None
-        if not is_https and flask_env == "production":
-            warning = "Public request arrived over HTTP instead of HTTPS. Set PUBLIC_BASE_URL=https://... or verify reverse-proxy HTTPS."
-        return {
-            "base_url": base_url,
-            "mode": "proxy_request",
-            "is_production": True,
-            "is_https": is_https,
-            "detected_lan_ip": None,
-            "warning": warning,
-            "cookie_secure_mismatch": (not is_https and session_cookie_secure),
-        }
-
-    # If deployed cleanly in non-debug production mode without public URL and non-LAN request, warn instead of exposing LAN IP
-    if flask_env == "production" and not debug_mode and not testing_mode and not is_private_lan_ip(req_host):
-        return {
-            "base_url": None,
-            "mode": "missing_public_url",
-            "is_production": True,
-            "is_https": False,
-            "detected_lan_ip": None,
-            "warning": "PUBLIC_BASE_URL is not configured for production deployment. Set PUBLIC_BASE_URL to your HTTPS website URL.",
-            "cookie_secure_mismatch": False,
-        }
-
-    # 3. Local Wi-Fi Mode
     detected_ip = detect_lan_ipv4()
 
-    # 3a. Manual LAN URL override / LAN_BASE_URL fallback
+    # 1. Manual LAN URL override / LAN_BASE_URL fallback
     if configured_lan:
         norm_lan, err = normalize_base_url(configured_lan, default_scheme="http")
         if not err and norm_lan:
-            # Append active port if user supplied bare host/IP without port
             parsed_lan = urlparse(norm_lan)
             if parsed_lan.port is None and norm_lan.startswith("http://") and active_port != 80:
                 norm_lan = f"{norm_lan}:{active_port}"
-            is_https = norm_lan.startswith("https://")
-            cookie_mismatch = (not is_https and session_cookie_secure)
+            cookie_mismatch = (not norm_lan.startswith("https://")) and session_cookie_secure
             warning = (
                 "SESSION_COOKIE_SECURE=1 is active on local HTTP. Set SESSION_COOKIE_SECURE=0 in .env so your phone browser can keep its login session."
                 if cookie_mismatch
@@ -253,36 +186,30 @@ def resolve_phone_base_url(request_url_root: str = "", config_class=None, lan_ov
             return {
                 "base_url": norm_lan,
                 "mode": "lan_manual",
-                "is_production": False,
-                "is_https": is_https,
                 "detected_lan_ip": detected_ip,
                 "warning": warning,
                 "cookie_secure_mismatch": cookie_mismatch,
             }
-        # Invalid manual override -> report warning and allow automatic LAN fallback if possible
         lan_err = err
     else:
         lan_err = None
 
-    # 3b. Desktop browser is already visiting via valid LAN IP (e.g. http://192.168.0.137:5000)
+    # 2. Request already arrived via a private LAN IPv4 address (e.g. http://192.168.0.137:5000)
     if req_host and is_private_lan_ip(req_host):
         base_url = f"{req_scheme}://{parsed_req.netloc}".rstrip("/")
-        is_https = req_scheme == "https"
-        cookie_mismatch = (not is_https and session_cookie_secure)
+        cookie_mismatch = (req_scheme != "https") and session_cookie_secure
         warning = lan_err
         if not warning and cookie_mismatch:
             warning = "SESSION_COOKIE_SECURE=1 is active on local HTTP. Set SESSION_COOKIE_SECURE=0 in .env for local Wi-Fi phone login."
         return {
             "base_url": base_url,
             "mode": "lan_request",
-            "is_production": False,
-            "is_https": is_https,
             "detected_lan_ip": detected_ip or req_host,
             "warning": warning,
             "cookie_secure_mismatch": cookie_mismatch,
         }
 
-    # 3c. Desktop browser opened 127.0.0.1 / localhost / 0.0.0.0 -> substitute auto-detected LAN IPv4 + active port
+    # 3. Desktop browser opened 127.0.0.1 / localhost / 0.0.0.0 -> substitute auto-detected LAN IPv4 + active port
     if detected_ip:
         port_part = "" if active_port == 80 else f":{active_port}"
         base_url = f"http://{detected_ip}{port_part}"
@@ -293,19 +220,15 @@ def resolve_phone_base_url(request_url_root: str = "", config_class=None, lan_ov
         return {
             "base_url": base_url,
             "mode": "lan_auto",
-            "is_production": False,
-            "is_https": False,
             "detected_lan_ip": detected_ip,
             "warning": warning,
             "cookie_secure_mismatch": cookie_mismatch,
         }
 
-    # 3d. Offline / no usable LAN interface found
+    # 4. Offline / no usable LAN interface found
     return {
         "base_url": None,
         "mode": "unavailable",
-        "is_production": False,
-        "is_https": False,
         "detected_lan_ip": None,
         "warning": (
             lan_err
